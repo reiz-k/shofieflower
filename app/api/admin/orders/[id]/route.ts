@@ -1,0 +1,96 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getSession } from '@/lib/auth';
+
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession();
+    if (!session || (session.role !== 'ADMIN' && session.role !== 'OWNER')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+
+    const { id } = await context.params;
+    const orderId = Number(id);
+    const body = await req.json();
+    const { status, courier, tracking_no } = body;
+
+    const order = await prisma.order.findUnique({
+      where: { order_id: orderId },
+      include: { payment: true, items: { include: { rental_booking: true } } },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
+    }
+
+    // Validasi Ketat UC-10: Tidak bisa diproses/dikirim jika payment belum BERHASIL
+    if (
+      status &&
+      ['DIPROSES', 'DIKIRIM', 'SELESAI'].includes(status) &&
+      order.payment?.status !== 'BERHASIL'
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Validasi Gagal: Status pesanan tidak dapat diubah ke DIPROSES/DIKIRIM karena status pembayaran belum BERHASIL.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (status === 'DIKIRIM' && (!courier?.trim() || !tracking_no?.trim())) {
+      return NextResponse.json(
+        { error: 'Nama kurir dan nomor resi / kontak kurir wajib diisi sebelum mengubah status ke DIKIRIM.' },
+        { status: 400 }
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      if (status) {
+        await tx.order.update({
+          where: { order_id: orderId },
+          data: { status },
+        });
+
+        // Jika pesanan berisi barang sewa dan mulai DIKIRIM/SELESAI diserahkan ke penyewa, tandai booking menjadi ACTIVE
+        if (status === 'DIKIRIM') {
+          const bookingIds = order.items
+            .map((i) => i.rental_booking?.booking_id)
+            .filter((bid): bid is number => Boolean(bid));
+
+          if (bookingIds.length > 0) {
+            await tx.rentalBooking.updateMany({
+              where: { booking_id: { in: bookingIds }, status: 'RESERVED' },
+              data: { status: 'ACTIVE' },
+            });
+          }
+        }
+      }
+
+      if (courier && tracking_no) {
+        await tx.shipment.upsert({
+          where: { order_id: orderId },
+          update: {
+            courier: courier.trim(),
+            tracking_no: tracking_no.trim(),
+            shipped_date: new Date(),
+          },
+          create: {
+            order_id: orderId,
+            courier: courier.trim(),
+            tracking_no: tracking_no.trim(),
+            shipped_date: new Date(),
+          },
+        });
+      }
+    });
+
+    return NextResponse.json({ message: 'Status pesanan & data pengiriman berhasil diperbarui.' });
+  } catch (error) {
+    console.error('PATCH Admin Order error:', error);
+    return NextResponse.json({ error: 'Gagal memperbarui pesanan.' }, { status: 500 });
+  }
+}
