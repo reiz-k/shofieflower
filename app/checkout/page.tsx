@@ -36,6 +36,17 @@ const PEKANBARU_PRESETS = [
   { name: 'Jl. Jend. Sudirman / Pusat Kota Pekanbaru', lat: 0.5104, lng: 101.4478 },
 ];
 
+interface SavedAddress {
+  address_id: number;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  address: string;
+  lat: number;
+  lng: number;
+  is_default: boolean;
+}
+
 interface CartSummaryItem {
   cart_item_id: number;
   qty: number;
@@ -77,6 +88,11 @@ export default function CheckoutPage() {
   }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 10500 });
   const [calculatingOngkir, setCalculatingOngkir] = useState(false);
 
+  // Alamat tersimpan (profil pelanggan)
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [saveThisAddress, setSaveThisAddress] = useState(false);
+  const [addressLabel, setAddressLabel] = useState('Rumah');
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -102,6 +118,41 @@ export default function CheckoutPage() {
     };
     loadCart();
   }, [router]);
+
+  const applyAddress = useCallback((a: SavedAddress) => {
+    setRecipientName(a.recipient_name);
+    setRecipientPhone(a.phone);
+    setDeliveryAddress(a.address);
+    setDestLat(a.lat);
+    setDestLng(a.lng);
+    setDeliveryMethod('DELIVERY');
+  }, []);
+
+  // Muat alamat tersimpan; alamat utama (atau data akun) mengisi formulir otomatis
+  useEffect(() => {
+    const loadSaved = async () => {
+      try {
+        const [addrRes, profRes] = await Promise.all([fetch('/api/addresses'), fetch('/api/profile')]);
+        if (addrRes.ok) {
+          const { addresses } = (await addrRes.json()) as { addresses: SavedAddress[] };
+          setSavedAddresses(addresses);
+          const main = addresses.find((a) => a.is_default);
+          if (main) {
+            applyAddress(main);
+            return;
+          }
+        }
+        if (profRes.ok) {
+          const { user } = await profRes.json();
+          setRecipientName((v) => v || user.name);
+          setRecipientPhone((v) => v || user.phone);
+        }
+      } catch {
+        /* pengisian otomatis bersifat opsional */
+      }
+    };
+    loadSaved();
+  }, [applyAddress]);
 
   // Hitung ongkir Haversine setiap kali koordinat tujuan berubah
   const recalculateShipping = useCallback(async (lat: number, lng: number) => {
@@ -175,6 +226,22 @@ export default function CheckoutPage() {
         setErrorMsg(orderData.error || 'Gagal membuat pesanan.');
         setSubmitting(false);
         return;
+      }
+
+      // Simpan alamat ke profil bila dicentang (kegagalan di sini tidak boleh menggagalkan pesanan)
+      if (saveThisAddress && deliveryMethod === 'DELIVERY') {
+        await fetch('/api/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            label: addressLabel || 'Alamat',
+            recipient_name: recipientName,
+            phone: recipientPhone,
+            address: deliveryAddress,
+            lat: destLat,
+            lng: destLng,
+          }),
+        }).catch(() => undefined);
       }
 
       // 2. Buat tagihan DOKU Checkout / QRIS Dinamis
@@ -328,6 +395,29 @@ export default function CheckoutPage() {
 
               {deliveryMethod === 'DELIVERY' && (
                 <div className="space-y-4 pt-2">
+                  {savedAddresses.length > 0 && (
+                    <div>
+                      <span className="block text-xs font-semibold text-[#1E463A] mb-2">Alamat tersimpan</span>
+                      <div className="flex flex-wrap gap-2">
+                        {savedAddresses.map((a) => (
+                          <button
+                            key={a.address_id}
+                            type="button"
+                            onClick={() => applyAddress(a)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                              deliveryAddress === a.address && Math.abs(destLat - a.lat) < 1e-6
+                                ? 'bg-[#1E463A] text-white border-[#1E463A]'
+                                : 'bg-[#FAF8F5] text-[#1E463A] border-[#1E463A]/15 hover:border-[#1E463A]/40'
+                            }`}
+                          >
+                            {a.label}
+                            {a.is_default ? ' (utama)' : ''}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Preset Lokasi Populer / Kampus Wisuda Pekanbaru */}
                   <div>
                     <label className="block text-xs font-semibold text-[#1E463A] mb-2">
@@ -418,6 +508,30 @@ export default function CheckoutPage() {
                       className="w-full rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-4 py-2.5 text-sm focus:outline-none focus:border-[#1E463A]"
                     />
                   </div>
+
+                  {savedAddresses.length < 5 && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1E463A] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveThisAddress}
+                          onChange={(e) => setSaveThisAddress(e.target.checked)}
+                          className="w-4 h-4 accent-[#1E463A]"
+                        />
+                        Simpan alamat ini ke profil
+                      </label>
+                      {saveThisAddress && (
+                        <input
+                          aria-label="Label alamat"
+                          value={addressLabel}
+                          onChange={(e) => setAddressLabel(e.target.value)}
+                          maxLength={50}
+                          placeholder="Rumah, Kos, Gedung wisuda"
+                          className="rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-3 py-1.5 text-xs focus:outline-none focus:border-[#1E463A]"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

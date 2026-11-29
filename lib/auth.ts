@@ -1,9 +1,13 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
-const secretKey = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'shofieflower-secret-key-2026-uin-suska-riau'
-);
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET wajib diisi di environment production.');
+}
+
+// Fallback hanya untuk development lokal.
+const secretKey = new TextEncoder().encode(jwtSecret || 'dev-only-secret-ganti-di-env');
 
 export interface UserSession {
   user_id: number;

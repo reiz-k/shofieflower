@@ -151,10 +151,10 @@ export default function RegisterPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E6E2DC] bg-[#FAF8F5] text-sm focus:outline-none focus:border-[#1E463A] focus:bg-white"
                 />
               </div>

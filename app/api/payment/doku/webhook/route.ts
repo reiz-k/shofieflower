@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyDokuWebhookSignature } from '@/lib/doku';
+import { getSession } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
@@ -20,19 +21,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invoice number tidak ditemukan.' }, { status: 400 });
     }
 
-    if (!isSandboxSimulation && secretKey && !secretKey.includes('XXXX')) {
-      const isValid = verifyDokuWebhookSignature({
-        clientId,
-        requestId,
-        requestTimestamp,
-        requestTarget: '/api/payment/doku/webhook',
-        rawBody,
-        incomingSignature,
-        secretKey,
-      });
+    const isProduction = process.env.NODE_ENV === 'production';
+    const simulationAllowed = !isProduction || process.env.ALLOW_PAYMENT_SIMULATION === 'true';
+    const secretConfigured = Boolean(secretKey) && !secretKey.includes('XXXX');
 
-      if (!isValid) {
-        return NextResponse.json({ error: 'Invalid Signature' }, { status: 401 });
+    if (isSandboxSimulation) {
+      // Simulasi bayar hanya untuk demo/sandbox, dan hanya oleh pemilik pesanan.
+      if (!simulationAllowed) {
+        return NextResponse.json({ error: 'Simulasi pembayaran dinonaktifkan.' }, { status: 403 });
+      }
+    } else {
+      if (!secretConfigured && isProduction) {
+        return NextResponse.json({ error: 'Webhook belum dikonfigurasi.' }, { status: 503 });
+      }
+      if (secretConfigured) {
+        const isValid = verifyDokuWebhookSignature({
+          clientId,
+          requestId,
+          requestTimestamp,
+          requestTarget: '/api/payment/doku/webhook',
+          rawBody,
+          incomingSignature,
+          secretKey,
+        });
+
+        if (!isValid) {
+          return NextResponse.json({ error: 'Invalid Signature' }, { status: 401 });
+        }
       }
     }
 
@@ -45,6 +60,13 @@ export async function POST(req: Request) {
 
     if (!order) {
       return NextResponse.json({ error: 'Order tidak ditemukan.' }, { status: 404 });
+    }
+
+    if (isSandboxSimulation) {
+      const session = await getSession();
+      if (!session || Number(session.user_id) !== order.user_id) {
+        return NextResponse.json({ error: 'Tidak berhak menyimulasikan pesanan ini.' }, { status: 403 });
+      }
     }
 
     if (transactionStatus === 'SUCCESS' || isSandboxSimulation) {

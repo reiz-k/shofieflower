@@ -5,7 +5,7 @@ import { getSession } from '@/lib/auth';
 export async function GET(req: Request) {
   try {
     const session = await getSession();
-    if (!session || (session.role !== 'OWNER' && session.role !== 'ADMIN')) {
+    if (!session || (session.role !== 'OWNER')) {
       return NextResponse.json({ error: 'Akses khusus Owner.' }, { status: 403 });
     }
 
@@ -84,8 +84,8 @@ export async function GET(req: Request) {
     }).length;
 
     const lateReturnRate =
-      totalCompletedOrOverdueRentals > 0
-        ? Number(((lateRentals / totalCompletedOrOverdueRentals) * 100).toFixed(1))
+      totalCompletedOrActiveRentals > 0
+        ? Number(((lateRentals / totalCompletedOrActiveRentals) * 100).toFixed(1))
         : 0;
 
     // 3. Tren Pendapatan (Area/Line Chart)

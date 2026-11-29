@@ -54,5 +54,7 @@ export function verifyDokuWebhookSignature(params: {
     secretKey: params.secretKey,
   });
 
-  return expectedSignature === params.incomingSignature;
+  const a = Buffer.from(expectedSignature);
+  const b = Buffer.from(params.incomingSignature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }

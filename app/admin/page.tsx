@@ -101,7 +101,7 @@ export default async function AdminDashboardOverview() {
       </div>
 
       {/* Pintasan Cepat */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <Link
           href="/admin/products"
           className="group bg-white p-6 rounded-2xl border border-[#1E463A]/12 hover:border-[#D96B8A] transition-all shadow-sm"
@@ -111,8 +111,7 @@ export default async function AdminDashboardOverview() {
             <ArrowRight className="w-4 h-4" />
           </h2>
           <p className="text-xs text-[#1E463A]/70 mt-2">
-            Tambah kategori, upload foto produk, atur stok ukuran sewa, dan tarif jasa rangkai
-            uang.
+            Tambah produk, unggah foto, atur stok ukuran sewa, dan aturan custom.
           </p>
         </Link>
 
@@ -139,6 +138,31 @@ export default async function AdminDashboardOverview() {
           </h2>
           <p className="text-xs text-[#1E463A]/70 mt-2">
             Cek jadwal pengembalian jas/toga, kirim pengingat WhatsApp, dan tandai masuk laundry.
+          </p>
+        </Link>
+        <Link
+          href="/admin/categories"
+          className="group bg-white p-6 rounded-2xl border border-[#1E463A]/12 hover:border-[#D96B8A] transition-all shadow-sm"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#1E463A] group-hover:text-[#D96B8A] flex items-center justify-between">
+            Kategori
+            <ArrowRight className="w-4 h-4" />
+          </h2>
+          <p className="text-xs text-[#1E463A]/70 mt-2">
+            Tambah, ubah nama, atau hapus kategori yang tampil sebagai filter katalog.
+          </p>
+        </Link>
+
+        <Link
+          href="/admin/shipments"
+          className="group bg-white p-6 rounded-2xl border border-[#1E463A]/12 hover:border-[#D96B8A] transition-all shadow-sm"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#1E463A] group-hover:text-[#D96B8A] flex items-center justify-between">
+            Pengiriman & resi
+            <ArrowRight className="w-4 h-4" />
+          </h2>
+          <p className="text-xs text-[#1E463A]/70 mt-2">
+            Antrean pesanan lunas yang siap dikirim: isi kurir, resi, lalu tandai dikirim.
           </p>
         </Link>
       </div>

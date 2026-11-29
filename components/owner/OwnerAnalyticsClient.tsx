@@ -1,5 +1,6 @@
 'use client';
 
+import { toCsv } from '@/lib/csv';
 import { useState, useEffect, useCallback } from 'react';
 import {
   ResponsiveContainer,
@@ -104,31 +105,22 @@ export default function OwnerAnalyticsClient() {
       'Status Pesanan',
     ];
 
-    const escapeCsv = (val: string | number) => {
-      const str = String(val ?? '').replace(/"/g, '""');
-      return `"${str}"`;
-    };
+    const csv = toCsv(
+      headers,
+      data.salesReportRows.map((row) => [
+        row.invoice_number,
+        new Date(row.order_date).toLocaleDateString('id-ID'),
+        row.customer_name,
+        row.customer_phone,
+        row.items_summary,
+        row.shipping_cost,
+        row.total_paid,
+        row.payment_method,
+        row.order_status,
+      ])
+    );
 
-    const csvLines = [
-      headers.map(escapeCsv).join(','),
-      ...data.salesReportRows.map((row) =>
-        [
-          row.invoice_number,
-          new Date(row.order_date).toLocaleDateString('id-ID'),
-          row.customer_name,
-          row.customer_phone,
-          row.items_summary,
-          row.shipping_cost,
-          row.total_paid,
-          row.payment_method,
-          row.order_status,
-        ]
-          .map(escapeCsv)
-          .join(',')
-      ),
-    ];
-
-    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], {
+    const blob = new Blob([csv], {
       type: 'text/csv;charset=utf-8;',
     });
     const url = URL.createObjectURL(blob);
@@ -280,7 +272,7 @@ export default function OwnerAnalyticsClient() {
                     axisLine={{ stroke: '#1E463A', strokeOpacity: 0.2 }}
                   />
                   <Tooltip
-                    formatter={(value: number) => [formatRupiah(value), 'Pendapatan']}
+                    formatter={(value) => [formatRupiah(Number(value)), 'Pendapatan']}
                     contentStyle={{
                       borderRadius: '14px',
                       borderColor: '#1E463A20',
@@ -336,7 +328,7 @@ export default function OwnerAnalyticsClient() {
                           />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(val: number) => formatRupiah(val)} />
+                      <Tooltip formatter={(val) => formatRupiah(Number(val))} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
                     </PieChart>
                   </ResponsiveContainer>
@@ -378,7 +370,7 @@ export default function OwnerAnalyticsClient() {
                         tick={{ fill: '#1E463A', fontSize: 11 }}
                       />
                       <Tooltip
-                        formatter={(value: number) => [`${value} Unit`, 'Terjual/Disewa']}
+                        formatter={(value) => [`${Number(value)} Unit`, 'Terjual/Disewa']}
                       />
                       <Bar dataKey="qty" fill="#D96B8A" radius={[0, 8, 8, 0]} />
                     </BarChart>

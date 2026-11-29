@@ -97,7 +97,7 @@ export default async function CustomerOrdersPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1E463A]">
-      <Navbar />
+      <Navbar user={session} />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1E463A]/12 pb-6">

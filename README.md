@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ShofieFlower
 
-## Getting Started
+Katalog digital dan sistem pemesanan bunga wisuda (jual, sewa, custom) untuk ShofieFlower, Pekanbaru.
+Proyek Kelompok 4, mata kuliah Desain Interaksi dan Antarmuka, UIN Suska Riau.
 
-First, run the development server:
+Stack: Next.js (App Router), Tailwind CSS, Prisma + MySQL, pembayaran QRIS lewat DOKU.
+
+## Menjalankan di komputer sendiri
+
+1. Nyalakan MySQL (XAMPP atau Laragon) dan buat database kosong bernama `shofieflower`.
+2. Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL`, `JWT_SECRET`, dan kredensial DOKU sandbox.
+3. Pasang dependensi dan siapkan database:
 
 ```bash
+npm install
+npx prisma migrate deploy   # membuat semua tabel, termasuk tabel alamat tersimpan
+npx prisma db seed          # data contoh: akun, kategori, produk
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Akun contoh (dari seed)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Peran | Email | Kata sandi |
+| --- | --- | --- |
+| Admin | admin@shofieflower.com | password123 |
+| Owner | owner@shofieflower.com | password123 |
+| Pelanggan | mahasiswa@uin-suska.ac.id | password123 |
 
-## Learn More
+Ganti kata sandi ini sebelum sistem dipakai sungguhan.
 
-To learn more about Next.js, take a look at the following resources:
+## Halaman utama
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Pelanggan: katalog, detail produk dan custom, keranjang, checkout, pembayaran, riwayat pesanan, profil dan alamat tersimpan.
+- Admin (`/admin`): produk dan varian, kategori, pesanan, pengiriman dan resi, sewa dan jatuh tempo.
+- Owner (`/owner/dashboard`): analisis penjualan, laporan dengan unduhan CSV, sewa jatuh tempo (hanya memantau).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Pembayaran dan simulasi
 
-## Deploy on Vercel
+Tombol simulasi bayar di halaman pembayaran hanya jalan saat development, dan hanya untuk pemilik pesanan.
+Di production tombol itu mati kecuali `ALLOW_PAYMENT_SIMULATION="true"` diisi. Webhook DOKU di production
+selalu memeriksa tanda tangan dan butuh `DOKU_SECRET_KEY` yang asli.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Catatan deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `JWT_SECRET` wajib diisi di production. Aplikasi menolak start tanpa itu.
+- Foto produk yang diunggah admin disimpan di `public/uploads`. Di hosting dengan disk sementara
+  (misalnya Railway tanpa volume) foto akan hilang saat deploy ulang. Pakai volume atau penyimpanan objek.

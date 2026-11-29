@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
+  Tags,
+  Truck,
+  FileBarChart,
+  AlarmClock,
   Package,
   ShoppingBag,
   CalendarClock,
@@ -12,11 +16,19 @@ import {
   Flower2,
 } from 'lucide-react';
 
-const MENU_ITEMS = [
-  { href: '/admin', label: 'Ringkasan Operasional', icon: LayoutDashboard },
-  { href: '/admin/products', label: 'Katalog & Varian (UC-09)', icon: Package },
-  { href: '/admin/orders', label: 'Pesanan & Kurir (UC-10)', icon: ShoppingBag },
-  { href: '/admin/rentals', label: 'Monitoring Sewa (UC-11)', icon: CalendarClock },
+const ADMIN_MENU = [
+  { href: '/admin', label: 'Ringkasan', icon: LayoutDashboard },
+  { href: '/admin/products', label: 'Produk & varian', icon: Package },
+  { href: '/admin/categories', label: 'Kategori', icon: Tags },
+  { href: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
+  { href: '/admin/shipments', label: 'Pengiriman & resi', icon: Truck },
+  { href: '/admin/rentals', label: 'Sewa & jatuh tempo', icon: CalendarClock },
+];
+
+const OWNER_MENU = [
+  { href: '/owner/dashboard', label: 'Analisis penjualan', icon: LayoutDashboard },
+  { href: '/owner/laporan', label: 'Laporan penjualan', icon: FileBarChart },
+  { href: '/owner/jatuh-tempo', label: 'Sewa jatuh tempo', icon: AlarmClock },
 ];
 
 export default function AdminSidebar({
@@ -27,6 +39,7 @@ export default function AdminSidebar({
   userRole: string;
 }) {
   const pathname = usePathname();
+  const MENU_ITEMS = userRole === 'OWNER' ? OWNER_MENU : ADMIN_MENU;
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -46,14 +59,14 @@ export default function AdminSidebar({
             <span className="font-serif text-xl font-bold tracking-tight block">
               ShofieFlower
             </span>
-            <span className="text-[11px] uppercase tracking-widest text-[#F7B2C4] font-semibold">
-              Panel Operasional
+            <span className="text-xs text-[#F7B2C4] font-semibold">
+              Panel operasional
             </span>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 p-4 space-y-1.5">
+      <nav aria-label="Menu utama" className="flex-1 p-3 lg:p-4 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible">
         {MENU_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -65,7 +78,7 @@ export default function AdminSidebar({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-white ${
                 isActive
                   ? 'bg-[#D96B8A] text-white shadow-sm'
                   : 'text-white/80 hover:bg-white/10 hover:text-white'
@@ -80,7 +93,7 @@ export default function AdminSidebar({
 
       <div className="p-4 border-t border-white/10 space-y-3">
         <div className="px-4 py-3 rounded-xl bg-white/8">
-          <p className="text-xs text-white/60">Masuk sebagai ({userRole})</p>
+          <p className="text-xs text-white/60">Masuk sebagai {userRole === 'OWNER' ? 'owner' : 'admin'}</p>
           <p className="text-sm font-semibold text-white truncate">{userName}</p>
         </div>
 
@@ -89,7 +102,7 @@ export default function AdminSidebar({
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-white/20 text-xs font-medium text-white/90 hover:bg-white/10 transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          Lihat Toko Customer
+          Lihat toko
         </Link>
 
         <button
@@ -98,7 +111,7 @@ export default function AdminSidebar({
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-semibold transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
-          Keluar Akun
+          Keluar
         </button>
       </div>
     </aside>

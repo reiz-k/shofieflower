@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Banknote,
   CalendarDays,
   CheckCircle2,
   AlertCircle,
@@ -16,6 +15,14 @@ import {
   Loader2,
   ShieldCheck,
 } from 'lucide-react';
+import CustomizationPanel from '@/components/CustomizationPanel';
+import {
+  computeCustom,
+  defaultSelection,
+  hasAnyCustomOption,
+  parseRules,
+  type CustomSelection,
+} from '@/lib/custom-rules';
 
 interface ProductVariant {
   variant_id: number;
@@ -32,28 +39,11 @@ interface ProductData {
   base_price: number;
   stock: number;
   is_customizable: boolean;
+  custom_rules: unknown;
   image_url: string | null;
   category: { name: string };
   variants: ProductVariant[];
 }
-
-const DENOMINATIONS = [
-  { label: 'Rp 5.000', value: 5000 },
-  { label: 'Rp 10.000', value: 10000 },
-  { label: 'Rp 20.000', value: 20000 },
-  { label: 'Rp 50.000', value: 50000 },
-  { label: 'Rp 100.000', value: 100000 },
-];
-
-const WRAPPING_COLORS = [
-  'Emerald Green & Gold',
-  'Dusty Pink & Cream',
-  'Black Matte & Silver',
-  'Pastel Lilac & White',
-  'Burgundy & Rose Gold',
-];
-
-const CRAFTING_FEE = 50000; // Jasa rangkai hiasan uang otomatis Rp50.000
 
 export default function ProductDetailClient({
   product,
@@ -72,11 +62,12 @@ export default function ProductDetailClient({
     null
   );
 
-  // State Custom Hiasan Uang (READY_STOCK / PRE_ORDER dengan is_customizable = true)
-  const [addMoney, setAddMoney] = useState(false);
-  const [denomination, setDenomination] = useState<number>(50000);
-  const [sheetCount, setSheetCount] = useState<number>(10);
-  const [wrappingColor, setWrappingColor] = useState<string>(WRAPPING_COLORS[0]);
+  // Custom request berbasis aturan produk (products.custom_rules)
+  const rules = parseRules(product.custom_rules);
+  const customEnabled =
+    product.is_customizable && product.product_type !== 'RENTAL' && hasAnyCustomOption(rules);
+  const [selection, setSelection] = useState<CustomSelection>(() => defaultSelection(rules));
+  const [showErrors, setShowErrors] = useState(false);
 
   // State Sewa (RENTAL)
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
@@ -95,10 +86,11 @@ export default function ProductDetailClient({
   const selectedVariant =
     product.variants.find((v) => v.variant_id === selectedVariantId) || null;
 
-  // Hitung Biaya Tambahan (extra_cost) secara real-time
-  const moneyNominalTotal = addMoney ? denomination * Math.max(1, sheetCount) : 0;
-  const serviceFeeTotal = addMoney ? CRAFTING_FEE : 0;
-  const extraCost = moneyNominalTotal + serviceFeeTotal;
+  // Biaya tambahan dihitung dari aturan produk; server menghitung ulang saat masuk keranjang
+  const custom = customEnabled
+    ? computeCustom(rules, selection)
+    : { extraCost: 0, lines: [], note: null, errors: [] as string[] };
+  const extraCost = custom.extraCost;
 
   // Hitung durasi sewa & harga satuan
   const rentalDays = availability?.rentalDays || 1;
@@ -184,18 +176,14 @@ export default function ProductDetailClient({
     setSubmitting(true);
     setFeedback(null);
 
-    // Susun rincian custom_note yang jelas untuk Admin & Invoice
-    const noteParts: string[] = [];
-    if (product.is_customizable && product.product_type !== 'RENTAL') {
-      noteParts.push(`Wrapping: ${wrappingColor}`);
-      if (addMoney) {
-        noteParts.push(
-          `Hiasan Uang: ${sheetCount} lembar x ${formatRupiah(denomination)} (${formatRupiah(
-            moneyNominalTotal
-          )}) + Jasa Rangkai ${formatRupiah(CRAFTING_FEE)}`
-        );
-      }
+    if (customEnabled && custom.errors.length > 0) {
+      setShowErrors(true);
+      setFeedback({ type: 'error', text: custom.errors[0] });
+      setSubmitting(false);
+      return;
     }
+
+    const noteParts: string[] = [];
     if (customNote.trim()) {
       noteParts.push(`Catatan/Ucapan: "${customNote.trim()}"`);
     }
@@ -209,7 +197,7 @@ export default function ProductDetailClient({
           variant_id: selectedVariantId,
           qty,
           custom_note: noteParts.length > 0 ? noteParts.join(' | ') : null,
-          extra_cost: extraCost,
+          custom: customEnabled ? selection : null,
           rental_start: product.product_type === 'RENTAL' ? rentalStart : null,
           rental_end: product.product_type === 'RENTAL' ? rentalEnd : null,
         }),
@@ -297,119 +285,15 @@ export default function ProductDetailClient({
 
           <hr className="border-[#1E463A]/10" />
 
-          {/* LOGIKA 1: CUSTOM HIASAN UANG & WRAPPING (READY_STOCK / PRE_ORDER + is_customizable) */}
-          {product.is_customizable && product.product_type !== 'RENTAL' && (
-            <div className="space-y-5 bg-white p-6 rounded-2xl border border-[#1E463A]/12 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Banknote className="w-5 h-5 text-[#D96B8A]" />
-                  <h2 className="font-semibold text-[#1E463A]">Kustomisasi Rangkaian & Uang</h2>
-                </div>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-[#D96B8A]/10 text-[#D96B8A] font-medium">
-                  Kalkulator Otomatis
-                </span>
-              </div>
-
-              {/* Pilihan Warna Wrapping */}
-              <div>
-                <label className="block text-sm font-medium text-[#1E463A] mb-2">
-                  Pilih Warna Kertas Wrapping
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {WRAPPING_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setWrappingColor(color)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-all ${
-                        wrappingColor === color
-                          ? 'bg-[#1E463A] text-white border-[#1E463A]'
-                          : 'bg-[#FAF8F5] text-[#1E463A] border-[#1E463A]/15 hover:border-[#1E463A]/40'
-                      }`}
-                    >
-                      {color}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Checkbox Tambah Hiasan Uang */}
-              <div className="pt-2 border-t border-[#1E463A]/10">
-                <label className="flex items-start gap-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={addMoney}
-                    onChange={(e) => setAddMoney(e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded border-[#1E463A]/30 text-[#1E463A] focus:ring-[#1E463A]"
-                  />
-                  <div>
-                    <span className="font-semibold text-sm text-[#1E463A]">
-                      Tambah Hiasan Uang Asli pada Buket
-                    </span>
-                    <p className="text-xs text-[#1E463A]/70 mt-0.5">
-                      Otomatis menambahkan jasa rangkai plastik pelindung uang sebesar{' '}
-                      <strong>{formatRupiah(CRAFTING_FEE)}</strong>.
-                    </p>
-                  </div>
-                </label>
-
-                {addMoney && (
-                  <div className="mt-4 p-4 rounded-xl bg-[#FAF8F5] border border-[#D96B8A]/30 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#1E463A] mb-1.5">
-                          Pecahan Uang
-                        </label>
-                        <select
-                          value={denomination}
-                          onChange={(e) => setDenomination(Number(e.target.value))}
-                          className="w-full rounded-xl border border-[#1E463A]/20 bg-white px-3.5 py-2.5 text-sm text-[#1E463A] focus:outline-none focus:border-[#1E463A]"
-                        >
-                          {DENOMINATIONS.map((d) => (
-                            <option key={d.value} value={d.value}>
-                              {d.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-[#1E463A] mb-1.5">
-                          Jumlah Lembar (Min. 1, Maks. 100)
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={100}
-                          value={sheetCount}
-                          onChange={(e) =>
-                            setSheetCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))
-                          }
-                          className="w-full rounded-xl border border-[#1E463A]/20 bg-white px-3.5 py-2.5 text-sm text-[#1E463A] focus:outline-none focus:border-[#1E463A]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-xs text-[#1E463A]/80 bg-white p-3 rounded-lg border border-[#1E463A]/10 space-y-1">
-                      <div className="flex justify-between">
-                        <span>
-                          Nominal Uang ({sheetCount} lbr × {formatRupiah(denomination)}):
-                        </span>
-                        <span className="font-semibold">{formatRupiah(moneyNominalTotal)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Jasa Rangkai Hiasan Uang:</span>
-                        <span className="font-semibold">{formatRupiah(CRAFTING_FEE)}</span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-[#1E463A]/10 text-[#D96B8A] font-bold">
-                        <span>Total Biaya Tambahan (Extra Cost):</span>
-                        <span>+{formatRupiah(extraCost)}</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+          {customEnabled && (
+            <CustomizationPanel
+              rules={rules}
+              basePrice={product.base_price}
+              selection={selection}
+              onChange={setSelection}
+              result={custom}
+              showErrors={showErrors}
+            />
           )}
 
           {/* LOGIKA 2: PEMILIH VARIAN & JADWAL SEWA ANTI-BENTROK (RENTAL) */}
@@ -578,7 +462,7 @@ export default function ProductDetailClient({
 
               {extraCost > 0 && (
                 <div className="flex justify-between text-[#F7B2C4]">
-                  <span>Biaya Tambahan (Hiasan Uang & Jasa Rangkai)</span>
+                  <span>Biaya tambahan custom</span>
                   <span>+{formatRupiah(extraCost)}</span>
                 </div>
               )}

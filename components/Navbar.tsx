@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Flower2, ShoppingBag, LogOut, LayoutDashboard, PackageCheck } from 'lucide-react';
+import { Flower2, ShoppingBag, LogOut, LayoutDashboard, PackageCheck, UserRound } from 'lucide-react';
 import type { UserSession } from '@/lib/auth';
 
 interface NavbarProps {
@@ -31,8 +31,8 @@ export default function Navbar({ user, cartCount = 0 }: NavbarProps) {
             <span className="font-serif text-2xl font-bold text-[#1E463A] tracking-tight block leading-none">
               ShofieFlower
             </span>
-            <span className="text-[11px] text-[#7D8C87] tracking-widest uppercase">
-              Floral & Graduation Studio
+            <span className="text-xs text-[#7D8C87]">
+              Buket & sewa wisuda
             </span>
           </div>
         </Link>
@@ -51,9 +51,15 @@ export default function Navbar({ user, cartCount = 0 }: NavbarProps) {
               Pesanan Saya
             </Link>
           )}
+          {user?.role === 'CUSTOMER' && (
+            <Link href="/profile" className="hover:text-[#D96B8A] transition flex items-center gap-1.5">
+              <UserRound className="w-4 h-4 text-[#1E463A]" />
+              Profil
+            </Link>
+          )}
           {user?.role === 'ADMIN' && (
             <Link
-              href="/admin/orders"
+              href="/admin"
               className="px-3.5 py-1.5 rounded-full bg-[#E8F0EC] text-[#1E463A] font-semibold flex items-center gap-1.5"
             >
               <LayoutDashboard className="w-4 h-4" /> Panel Admin
@@ -96,6 +102,7 @@ export default function Navbar({ user, cartCount = 0 }: NavbarProps) {
               </div>
               <button
                 onClick={handleLogout}
+                aria-label="Keluar"
                 className="p-2.5 rounded-full bg-[#FCEEF2] text-[#B04161] hover:bg-[#D96B8A] hover:text-white transition"
                 title="Keluar"
               >
@@ -120,6 +127,23 @@ export default function Navbar({ user, cartCount = 0 }: NavbarProps) {
           )}
         </div>
       </div>
+
+      {/* Navigasi mobile: menu tengah disembunyikan di layar kecil */}
+      <nav
+        aria-label="Menu utama"
+        className="md:hidden border-t border-[#E6E2DC] px-4 py-2 flex gap-5 overflow-x-auto text-sm font-medium text-[#3D4A46] whitespace-nowrap"
+      >
+        <Link href="/" className="py-1">Katalog</Link>
+        <Link href="/#keunggulan" className="py-1">Layanan</Link>
+        {user?.role === 'CUSTOMER' && (
+          <>
+            <Link href="/orders" className="py-1">Pesanan saya</Link>
+            <Link href="/profile" className="py-1">Profil</Link>
+          </>
+        )}
+        {user?.role === 'ADMIN' && <Link href="/admin" className="py-1">Panel admin</Link>}
+        {user?.role === 'OWNER' && <Link href="/owner/dashboard" className="py-1">Dashboard owner</Link>}
+      </nav>
     </header>
   );
 }

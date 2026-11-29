@@ -85,6 +85,7 @@ export async function POST(req: Request) {
         let rentalDays = 1;
         const isRental = item.product.product_type === 'RENTAL';
         let targetVariantId = item.variant_id;
+        let variantExtra = 0;
 
         if (isRental) {
           if (!item.rental_start || !item.rental_end) {
@@ -96,6 +97,7 @@ export async function POST(req: Request) {
             throw new Error(`Varian sewa untuk "${item.product.name}" tidak tersedia.`);
           }
           targetVariantId = targetVariant.variant_id;
+          variantExtra = Number(targetVariant.additional_price);
 
           const startDate = new Date(item.rental_start);
           const endDate = new Date(item.rental_end);
@@ -128,7 +130,7 @@ export async function POST(req: Request) {
           }
         }
 
-        const unitPrice = isRental ? basePrice * rentalDays : basePrice;
+        const unitPrice = isRental ? (basePrice + variantExtra) * rentalDays : basePrice;
         const rowSubtotal = (unitPrice + customExtra) * item.qty;
         itemsSubtotal += rowSubtotal;
 
@@ -172,7 +174,6 @@ export async function POST(req: Request) {
         // Jika item sewa dengan qty > 1, pisahkan per unit agar masing-masing punya 1 RentalBooking (relasi 1-to-1)
         const loopCount = pItem.is_rental ? pItem.qty : 1;
         const itemQty = pItem.is_rental ? 1 : pItem.qty;
-        const itemSubtotal = pItem.is_rental ? pItem.price + pItem.extra_cost : pItem.subtotal;
 
         for (let i = 0; i < loopCount; i++) {
           const orderItem = await tx.orderItem.create({
@@ -183,7 +184,6 @@ export async function POST(req: Request) {
               qty: itemQty,
               price: pItem.price,
               extra_cost: pItem.extra_cost,
-              subtotal: itemSubtotal,
               custom_note: pItem.custom_note,
               rental_start: pItem.rental_start,
               rental_end: pItem.rental_end,

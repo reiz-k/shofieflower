@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { computeCustom, hasAnyCustomOption, parseRules } from '@/lib/custom-rules';
 
 export async function GET() {
   try {
@@ -38,9 +39,11 @@ export async function GET() {
         rentalDays = Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)) + 1);
       }
 
+      const variantExtra = Number(item.variant?.additional_price ?? 0);
+
       const unitTotal =
         item.product.product_type === 'RENTAL'
-          ? basePrice * rentalDays + customExtra
+          ? (basePrice + variantExtra) * rentalDays + customExtra
           : basePrice + customExtra;
 
       return {
@@ -66,7 +69,7 @@ export async function GET() {
         variant: item.variant
           ? {
               size_label: item.variant.size_or_type,
-              additional_price: 0,
+              additional_price: Number(item.variant.additional_price),
               stock: item.variant.stock_qty,
             }
           : null,
@@ -103,7 +106,7 @@ export async function POST(req: Request) {
       variant_id = null,
       qty = 1,
       custom_note = null,
-      extra_cost = 0,
+      custom = null,
       rental_start = null,
       rental_end = null,
     } = body;
@@ -152,13 +155,30 @@ export async function POST(req: Request) {
         },
       });
 
-      if (physicalStock - overlapping < Number(qty)) {
+      if (physicalStock - overlapping < Math.min(50, Math.max(1, Math.floor(Number(qty)) || 1))) {
         return NextResponse.json(
           { error: 'Stok unit tidak mencukupi pada rentang tanggal yang dipilih.' },
           { status: 400 }
         );
       }
     }
+
+    // Biaya custom SELALU dihitung ulang di server dari custom_rules produk.
+    let serverExtra = 0;
+    let serverNote: string | null = null;
+    const rules = parseRules(product.custom_rules);
+    if (product.is_customizable && product.product_type !== 'RENTAL' && hasAnyCustomOption(rules)) {
+      const result = computeCustom(rules, custom && typeof custom === 'object' ? custom : {});
+      if (result.errors.length > 0) {
+        return NextResponse.json({ error: result.errors[0] }, { status: 400 });
+      }
+      serverExtra = result.extraCost;
+      serverNote = result.note;
+    }
+    const freeNote = typeof custom_note === 'string' ? custom_note.trim().slice(0, 500) : '';
+    const finalNote = [serverNote, freeNote].filter(Boolean).join(' | ') || null;
+
+    const safeQty = Math.min(50, Math.max(1, Math.floor(Number(qty)) || 1));
 
     let cart = await prisma.cart.findUnique({
       where: { user_id: userId },
@@ -175,9 +195,9 @@ export async function POST(req: Request) {
         cart_id: cart.cart_id,
         product_id: product.product_id,
         variant_id: resolvedVariantId,
-        qty: Math.max(1, Number(qty)),
-        custom_note: custom_note || null,
-        extra_cost: Number(extra_cost) || 0,
+        qty: safeQty,
+        custom_note: finalNote,
+        extra_cost: serverExtra,
         rental_start: rental_start ? new Date(`${rental_start}T00:00:00.000Z`) : null,
         rental_end: rental_end ? new Date(`${rental_end}T00:00:00.000Z`) : null,
       },

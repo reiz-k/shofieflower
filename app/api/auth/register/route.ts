@@ -15,9 +15,21 @@ export async function POST(req: Request) {
       );
     }
 
-    if (password.length < 6) {
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return NextResponse.json({ error: 'Format email tidak valid.' }, { status: 400 });
+    }
+
+    if (typeof phone !== 'string' || !/^\+?[0-9\s-]{8,20}$/.test(phone.trim())) {
+      return NextResponse.json({ error: 'Nomor WhatsApp tidak valid.' }, { status: 400 });
+    }
+
+    if (typeof name !== 'string' || name.trim().length > 100) {
+      return NextResponse.json({ error: 'Nama wajib diisi (maksimal 100 karakter).' }, { status: 400 });
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
       return NextResponse.json(
-        { error: 'Kata sandi minimal terdiri dari 6 karakter.' },
+        { error: 'Kata sandi minimal terdiri dari 8 karakter.' },
         { status: 400 }
       );
     }

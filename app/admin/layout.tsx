@@ -14,7 +14,7 @@ export default async function AdminLayout({
   }
 
   const role = String(session.role || '');
-  if (role !== 'ADMIN' && role !== 'OWNER') {
+  if (role !== 'ADMIN') {
     redirect('/');
   }
 

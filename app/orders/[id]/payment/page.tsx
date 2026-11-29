@@ -51,7 +51,7 @@ export default async function OrderPaymentPage({
     items: order.items.map((item) => ({
       order_item_id: item.order_item_id,
       qty: item.qty,
-      subtotal: Number(item.subtotal),
+      subtotal: (Number(item.price) + Number(item.extra_cost)) * item.qty,
       custom_note: item.custom_note,
       product_name: item.product.name,
       variant_label: item.variant ? item.variant.size_or_type : null,

@@ -8,7 +8,7 @@ export async function PATCH(
 ) {
   try {
     const session = await getSession();
-    if (!session || (session.role !== 'ADMIN' && session.role !== 'OWNER')) {
+    if (!session || session.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -17,6 +17,14 @@ export async function PATCH(
     const body = await req.json();
     const { status, courier, tracking_no } = body;
 
+    const VALID_STATUS = ['MENUNGGU_PEMBAYARAN', 'DIPROSES', 'DIKIRIM', 'SELESAI', 'DIBATALKAN'];
+    if (status !== undefined && !VALID_STATUS.includes(status)) {
+      return NextResponse.json({ error: 'Status pesanan tidak valid.' }, { status: 400 });
+    }
+    if (!Number.isInteger(orderId)) {
+      return NextResponse.json({ error: 'ID pesanan tidak valid.' }, { status: 400 });
+    }
+
     const order = await prisma.order.findUnique({
       where: { order_id: orderId },
       include: { payment: true, items: { include: { rental_booking: true } } },
@@ -24,6 +32,10 @@ export async function PATCH(
 
     if (!order) {
       return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
+    }
+
+    if (order.status === 'DIBATALKAN') {
+      return NextResponse.json({ error: 'Pesanan yang sudah dibatalkan tidak bisa diubah.' }, { status: 400 });
     }
 
     // Validasi Ketat UC-10: Tidak bisa diproses/dikirim jika payment belum BERHASIL
