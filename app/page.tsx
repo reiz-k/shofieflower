@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import FallbackImage from '@/components/FallbackImage';
+import WhatsAppFloat from '@/components/WhatsAppFloat';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import CatalogSection from '@/components/CatalogSection';
@@ -86,18 +88,19 @@ export default async function HomePage() {
             <div className="lg:col-span-5">
               <div className="bg-white p-6 rounded-3xl border border-[#E6E2DC] shadow-sm space-y-5 relative">
                 <div className="aspect-[4/3] rounded-2xl bg-[#E8F0EC] overflow-hidden relative">
-                  <img
-                    src="/images/products/buket-bunga-wisuda.jpg"
-                    alt="Buket Signature ShofieFlower"
-                    className="w-full h-full object-cover"
+                  <FallbackImage
+                    src="/Foto-toko.jpg"
+                    alt="Tampak depan toko ShofieFlower di samping Portal UIN Suska"
+                    className="w-full h-full object-cover object-[50%_58%]"
+                    loading="eager"
                   />
                   <div className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-xs p-3.5 rounded-xl border border-[#E6E2DC] flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-[#1E463A]">
-                        Buket Bunga & Hiasan Uang
+                        Shofie Flower&apos;s &amp; Accessories
                       </p>
                       <p className="text-[11px] text-[#6B7A75]">
-                        Hitung pecahan uang & jasa rangkai otomatis
+                        Samping Portal UIN Suska, Buluh Cina
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg bg-[#FCEEF2] text-[#B04161] text-xs font-bold">
@@ -122,8 +125,7 @@ export default async function HomePage() {
                   Sewa Anti-Bentrok & Steril
                 </h3>
                 <p className="text-sm text-[#5C6B66] leading-relaxed">
-                  Sistem mengunci jadwal sewa toga & jas per ukuran beserta jeda 1 hari
-                  laundry otomatis.
+                  Sistem mengunci jadwal sewa toga & jas per ukuran sehingga memudahkan pemesanan.
                 </p>
               </div>
             </div>
@@ -134,11 +136,10 @@ export default async function HomePage() {
               </div>
               <div className="space-y-1">
                 <h3 className="font-serif text-lg font-semibold text-[#1E463A]">
-                  Custom Hiasan Uang Otomatis
+                  Custom Hiasan
                 </h3>
                 <p className="text-sm text-[#5C6B66] leading-relaxed">
-                  Pilih pecahan uang, jumlah lembar, dan warna wrapping dengan rincian
-                  tagihan transparan.
+                Customisasi buket uang, pecahan, jumlah lembar, dan warna wrapping dengan rincian tagihan transparan.
                 </p>
               </div>
             </div>
@@ -165,6 +166,7 @@ export default async function HomePage() {
       </main>
 
       <Footer />
+      <WhatsAppFloat />
     </div>
   );
 }

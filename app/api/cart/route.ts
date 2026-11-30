@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { meetsMinRental, MIN_RENTAL_MESSAGE } from '@/lib/rental';
+import { isReferenceImageUrl } from '@/lib/uploads';
 import { computeCustom, hasAnyCustomOption, parseRules } from '@/lib/custom-rules';
 
 export async function GET() {
@@ -52,6 +54,7 @@ export async function GET() {
         variant_id: item.variant_id,
         qty: item.qty,
         custom_note: item.custom_note,
+        reference_image: item.reference_image,
         extra_cost: customExtra,
         rental_start: item.rental_start,
         rental_end: item.rental_end,
@@ -100,6 +103,16 @@ export async function POST(req: Request) {
     }
 
     const userId = Number(session.user_id);
+
+    // Token lama bisa merujuk ke akun yang sudah tidak ada (mis. setelah database diganti/di-seed ulang)
+    const userExists = await prisma.user.findUnique({ where: { user_id: userId }, select: { user_id: true } });
+    if (!userExists) {
+      return NextResponse.json(
+        { error: 'Sesi tidak valid (akun tidak ditemukan). Silakan keluar lalu masuk kembali.' },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const {
       product_id,
@@ -107,6 +120,7 @@ export async function POST(req: Request) {
       qty = 1,
       custom_note = null,
       custom = null,
+      reference_image = null,
       rental_start = null,
       rental_end = null,
     } = body;
@@ -128,6 +142,10 @@ export async function POST(req: Request) {
           { error: 'Tanggal mulai dan tanggal kembali sewa wajib dipilih.' },
           { status: 400 }
         );
+      }
+
+      if (!meetsMinRental(String(rental_start), String(rental_end))) {
+        return NextResponse.json({ error: MIN_RENTAL_MESSAGE }, { status: 400 });
       }
 
       const startDate = new Date(`${rental_start}T00:00:00.000Z`);
@@ -178,6 +196,14 @@ export async function POST(req: Request) {
     const freeNote = typeof custom_note === 'string' ? custom_note.trim().slice(0, 500) : '';
     const finalNote = [serverNote, freeNote].filter(Boolean).join(' | ') || null;
 
+    if (reference_image !== null && reference_image !== undefined && !isReferenceImageUrl(reference_image)) {
+      return NextResponse.json({ error: 'Foto referensi tidak valid.' }, { status: 400 });
+    }
+    const safeReference =
+      product.is_customizable && product.product_type !== 'RENTAL' && isReferenceImageUrl(reference_image)
+        ? reference_image
+        : null;
+
     const safeQty = Math.min(50, Math.max(1, Math.floor(Number(qty)) || 1));
 
     let cart = await prisma.cart.findUnique({
@@ -198,6 +224,7 @@ export async function POST(req: Request) {
         qty: safeQty,
         custom_note: finalNote,
         extra_cost: serverExtra,
+        reference_image: safeReference,
         rental_start: rental_start ? new Date(`${rental_start}T00:00:00.000Z`) : null,
         rental_end: rental_end ? new Date(`${rental_end}T00:00:00.000Z`) : null,
       },

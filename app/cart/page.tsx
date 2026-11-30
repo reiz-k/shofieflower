@@ -20,6 +20,7 @@ interface CartItemData {
   variant_id: number | null;
   qty: number;
   custom_note: string | null;
+  reference_image: string | null;
   extra_cost: number;
   rental_start: string | null;
   rental_end: string | null;
@@ -242,6 +243,14 @@ export default function CartPage() {
                     {item.custom_note && (
                       <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#1E463A]/10 text-xs text-[#1E463A]/85 leading-relaxed">
                         {item.custom_note}
+                      </div>
+                    )}
+
+                    {item.reference_image && (
+                      <div className="flex items-center gap-3 text-xs text-[#1E463A]/85">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={item.reference_image} alt="Foto referensi" className="w-14 h-14 rounded-lg object-cover border border-[#E6E2DC]" />
+                        <span>Foto referensi terlampir</span>
                       </div>
                     )}
 

@@ -57,6 +57,13 @@ export default async function CustomerOrdersPage() {
 
   const renderOrderStatusBadge = (status: string) => {
     switch (status) {
+      case 'MENUNGGU_KONFIRMASI':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800">
+            <Clock className="w-3.5 h-3.5" />
+            Menunggu Konfirmasi Admin
+          </span>
+        );
       case 'MENUNGGU_PEMBAYARAN':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
@@ -246,6 +253,22 @@ export default async function CustomerOrdersPage() {
                                   {item.custom_note}
                                 </div>
                               )}
+                              {item.reference_image && (
+                                <a
+                                  href={item.reference_image}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 text-xs text-[#1E463A]/85 hover:text-[#D96B8A]"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={item.reference_image}
+                                    alt="Foto referensi"
+                                    className="w-14 h-14 rounded-lg object-cover border border-[#E6E2DC]"
+                                  />
+                                  <span>Foto referensi</span>
+                                </a>
+                              )}
                             </div>
                           </div>
 
@@ -300,6 +323,18 @@ export default async function CustomerOrdersPage() {
                           <CreditCard className="w-4 h-4" />
                           Bayar Sekarang
                         </Link>
+                      )}
+
+                      {order.status === 'MENUNGGU_KONFIRMASI' && (
+                        <span className="px-4 py-2 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-medium">
+                          Admin sedang mengecek ketersediaan bahan & referensi Anda. Tombol bayar muncul setelah disetujui.
+                        </span>
+                      )}
+
+                      {order.status === 'DIBATALKAN' && order.rejection_reason && (
+                        <span className="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                          Alasan Ditolak: {order.rejection_reason}
+                        </span>
                       )}
                     </div>
                   </div>

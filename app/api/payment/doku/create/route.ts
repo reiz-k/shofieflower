@@ -24,6 +24,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
     }
 
+    if (order.status === 'MENUNGGU_KONFIRMASI') {
+      return NextResponse.json(
+        { error: 'Pesanan sedang menunggu konfirmasi ketersediaan bahan dari admin.' },
+        { status: 400 }
+      );
+    }
+
     if (order.status !== 'MENUNGGU_PEMBAYARAN') {
       return NextResponse.json(
         { error: 'Pesanan ini sudah dibayar atau dibatalkan.' },

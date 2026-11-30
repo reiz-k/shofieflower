@@ -150,7 +150,7 @@ async function main() {
     category_id: cat['buket-bunga-boneka'],
     name: 'Koleksi Buket Bunga & Artificial',
     description:
-      'Koleksi buket bunga untuk wisuda dan hadiah, dari buket kecil Rp15.000 sampai Bucket Jumbo Rp300.000. Pilih modelnya lewat tombol paket, harga menyesuaikan otomatis. Warna bunga dan wrapping bisa diminta. Variasi: Round Bouquet Kriwil Small (15k), Bouquet 3 Tangkai (30k-35k), Round Bucket B (35k), Butterfly Flower 1 (40k), Round Bucket Sedang (65k), Flower in Mug (75k), Round Bouquet Kriwil Medium (85k), Sun Flower Boll (85k), Handheld Flower Box (85k-95k), Buket Thumbelina Sedang (100k), Bouquet Teletabis (100k), Sun Flower II (100k), Round Bouquet 1 Layer (100k), Butterfly Bouquet + Tumblr Rainbow (100k), Req Rose With Snow (120k), Bouquet Artificial Mix Cello Hologram (120k), Round Bouquet Bowl (150k), Bouquet Satin / Satin Custom / Satin Kriwil (150k-250k), Black Series Tille / Black Theme (150k), Bouquet Pipe Cleaner (150k), Round Bouquet Mix Flower (150k), Round Bouquet Fan (150k), Bouquet Thumbelina Simple (150k), Sun Flower Jute Jumbo (150k), Kicau Mania Flower (180k), Bouquet Mix Hologram (180k), Round Bouquet Artificial (200k), Lunaria Annua Flower (200k), Bouquet Jumbo 2 Sides (200k), Round Bouquet Jute Korean (220k), Barbie Flower (250k), Bucket Jumbo Custom (300k).',
+      'Buket bunga untuk wisuda dan hadiah, dari Rp15.000 sampai Bucket Jumbo Rp300.000. Warna bunga dan wrapping bisa diminta.',
     price: 15000,
     image: IMG + 'bunga.jpg',
     product_type: ProductType.READY_STOCK,
@@ -163,7 +163,7 @@ async function main() {
     category_id: cat['buket-bunga-boneka'],
     name: 'Bouquet Skripsi Custom (15-100 Tangkai)',
     description:
-      'Bouquet Skripsi Custom. Harga sudah termasuk jasa bikin bunga dan buketnya. Pilihan jumlah tangkai: 15 tangkai (100k), 20 tangkai (150k), 30 tangkai (200k), 40 tangkai (250k), 50 tangkai (300k), 60 tangkai (350k), 70 tangkai (400k), 80 tangkai (450k), 90 tangkai (500k), 100 tangkai (550k).',
+      'Bouquet skripsi custom, harga sudah termasuk jasa dan buketnya. Pilih jumlah tangkai dari 15 sampai 100.',
     price: 100000,
     image: IMG + 'bunga-bouquet-skripsi.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -191,7 +191,7 @@ async function main() {
     category_id: cat['buket-bunga-boneka'],
     name: 'Buket Bunga Boneka (Flower With Doll)',
     description:
-      'Koleksi buket bunga boneka untuk wisuda dan hadiah (bisa request warna bunga dan cellophane): Bouquet Ball With Doll (35k), Trophy Doll (40k), Flower With Doll (85k), Rose Flower White Doll (100k), Rose Flower x Doll Jumbo (350k). Tersedia juga Balon PVC Custom Boneka (150k) dan Balon PVC Elegan Jumbo (200k, sudah termasuk handuk dan bunga).',
+      'Buket bunga dengan boneka untuk wisuda dan hadiah. Warna bunga dan cellophane bisa diminta.',
     price: 35000,
     image: IMG + 'bunga-doll.jpg',
     product_type: ProductType.READY_STOCK,
@@ -216,7 +216,7 @@ async function main() {
     category_id: cat['buket-bunga-boneka'],
     name: 'Single Flower, Jedai & Cone Flower Box',
     description:
-      'Bunga satuan dan cone box ekonomis (bebas request warna): Single Flower (5k), Jedai Flower (10k), Single Flower In Plate (15k), Single Flower In Box (15k), Flower in Box Mika (15k).',
+      'Bunga satuan dan cone box yang hemat. Warna bebas diminta.',
     price: 5000,
     image: IMG + 'cone-flower.jpg',
     product_type: ProductType.READY_STOCK,
@@ -238,7 +238,7 @@ async function main() {
     category_id: cat['buket-bunga-boneka'],
     name: 'Boneka Tabung Imut & Edelweis Tabung',
     description:
-      'Souvenir wisuda dan hadiah estetik dalam kemasan tabung transparan: Edelweis Tabung (35k) dan Boneka Tabung Imut (40k).',
+      'Souvenir wisuda dan hadiah dalam tabung transparan.',
     price: 35000,
     image: IMG + 'boneka-tabung.jpg',
     product_type: ProductType.READY_STOCK,
@@ -256,7 +256,7 @@ async function main() {
     category_id: cat['buket-uang'],
     name: 'Money Bouquet Custom (Buket Uang, Kipas, Bulat & Garland)',
     description:
-      'Jasa rangkai buket uang custom. Harga jasa dan bunga belum termasuk nominal uang tunai (bisa request warna): Money Bouquet 10 Lembar Simple (50k), Money Garland (75k), Fan Shaped Money Bouquet / Money Bouquet Jute / Bulat / Round With Money / 20 Lembar (110k), Round Bouquet Satin + Money (120k), Money Bouquet In Box (150k), Money Bouquet 50 Lembar Jumbo (250k), Money Bouquet Jumbo Mix Artificial (350k). Pilih pecahan dan jumlah lembar uang di bawah, nominalnya ditambahkan ke total.',
+      'Jasa rangkai buket uang custom. Nominal uang tunai dipilih terpisah di bawah dan ditambahkan ke total.',
     price: 50000,
     image: IMG + 'bunga-boquet-duit.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -290,7 +290,7 @@ async function main() {
     category_id: cat['buket-snack'],
     name: 'Buket Snack, Parcel & Bucket Rokok',
     description:
-      'Aneka buket snack dan hampers (bisa request warna dan isian): Snack Candy Small / Snack Wafer (30k), Hampers Jilbab 1 (30k), Snack Box / Snack Fan (35k), Hampers Jilbab 3 (45k), Snack Parcel In Bag / Snack Love Momo / Snack Box Jumbo / Hampers Jilbab (50k), Snack Beng2 / Snack Love Jumbo (80k), Bucket Rokok (85k, belum termasuk rokok), Snack Custom (100k).',
+      'Aneka buket snack dan hampers, warna dan isian bisa diminta. Bucket rokok belum termasuk rokoknya.',
     price: 30000,
     image: IMG + 'bunga-snack.jpg',
     product_type: ProductType.READY_STOCK,
@@ -334,7 +334,7 @@ async function main() {
     category_id: cat['papan-dekor'],
     name: 'Papan Bunga Ucapan (Besar & 2 Gandeng)',
     description:
-      'Papan bunga ucapan selamat dan sukses (bisa request warna bunga dan susunan kalimat): Papan Besar warna silver/merah (170k), Papan Bunga Besar Custom (200k), Papan Bunga 2 Gandeng (350k).',
+      'Papan bunga ucapan selamat dan sukses. Warna bunga dan susunan kalimat bisa diminta.',
     price: 170000,
     image: IMG + 'papan-bunga.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -354,7 +354,7 @@ async function main() {
     category_id: cat['papan-dekor'],
     name: 'Papan Bunga Rustic',
     description:
-      'Papan bunga kayu rustic bulat dengan rangkaian bunga artificial estetik. Bisa request warna bunga dan tulisan bacaan.',
+      'Papan bunga kayu rustic bulat dengan bunga artificial. Warna bunga dan tulisan bisa diminta.',
     price: 150000,
     image: IMG + 'papan-bunga-rustic.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -367,7 +367,7 @@ async function main() {
     category_id: cat['papan-dekor'],
     name: 'Papan Kaca & Papan Kaca Gantung',
     description:
-      'Papan ucapan kaca modern (bisa request warna bunga dan tulisan): Papan Kaca Standing (100k) dan Papan Kaca Gantung (110k).',
+      'Papan ucapan kaca modern, tersedia model standing dan gantung. Warna bunga dan tulisan bisa diminta.',
     price: 100000,
     image: IMG + 'papan-kaca.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -386,7 +386,7 @@ async function main() {
     category_id: cat['papan-dekor'],
     name: 'Dekorasi Birthday, Tunangan & Perpisahan',
     description:
-      'Paket dekorasi backdrop acara ulang tahun, tunangan/lamaran, dan perpisahan. Bisa request tema warna bunga dan tulisan.',
+      'Paket backdrop untuk ulang tahun, tunangan, dan perpisahan. Tema warna dan tulisan bisa diminta.',
     price: 500000,
     image: IMG + 'dekor-birthday.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -399,7 +399,7 @@ async function main() {
     category_id: cat['sewa-atribut'],
     name: 'Frame 3D LED Edelweis & Mahar Komplit 10R',
     description:
-      'Frame 3D Premium Komplit ukuran 10R dilengkapi lampu LED dan bunga edelweis. Bisa request desain/tema (Birthday, Wisuda, Wedding) serta bacaan.',
+      'Frame 3D ukuran 10R lengkap dengan lampu LED dan bunga edelweis. Desain dan bacaan bisa diminta.',
     price: 120000,
     image: IMG + 'frame-3d.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -412,7 +412,7 @@ async function main() {
     category_id: cat['sewa-atribut'],
     name: 'Medali Custom + Resin & Plakat Kaca',
     description:
-      'Medali dan plakat custom untuk wisuda, lomba, dan kenang-kenangan: Medali Resin / Medali Custom+Resin (1-10 pcs Rp20.000/pcs, 11 pcs ke atas lebih hemat), Plakat Kaca Request (65k), Plakat Kaca Custom + Box (110k). Tersedia juga Request Jam Custom (65k, bisa request gambar).',
+      'Medali resin, plakat kaca, dan jam custom untuk wisuda dan kenang-kenangan. Desain bisa diminta.',
     price: 20000,
     image: IMG + 'medali-custom.png',
     product_type: ProductType.PRE_ORDER,
@@ -433,7 +433,7 @@ async function main() {
     category_id: cat['sewa-atribut'],
     name: 'Selempang Kalung Wisuda Bordir',
     description:
-      'Selempang kalung lapis puring rapi dengan bordir nama dan gelar wisuda. Bisa request warna kain beludru dan warna benang.',
+      'Selempang kalung lapis puring dengan bordir nama dan gelar. Warna kain dan benang bisa dipilih.',
     price: 65000,
     image: IMG + 'selempang-kalung.jpg',
     product_type: ProductType.PRE_ORDER,
@@ -469,7 +469,7 @@ async function main() {
   rental(
     'sewa-atribut',
     'Sewa Toga UIN Suska S1 Lengkap',
-    'Sewa Toga UIN Suska Riau jenjang S1 lengkap. Syarat pengambilan baju berlaku. Wajib menjaga kebersihan dan ketepatan waktu pengembalian.',
+    'Sewa toga UIN Suska jenjang S1 lengkap. Syarat pengambilan berlaku, toga wajib kembali tepat waktu dan bersih.',
     40000,
     'sewa-toga.jpg',
     [
@@ -483,7 +483,7 @@ async function main() {
   rental(
     'sewa-atribut',
     'Sewa Papan Ucapan & Papan Akrilik',
-    'Sewa papan ucapan dan papan akrilik standing (bebas request warna bunga dan tulisan bacaan): Sewa Papan (50k) dan Sewa Papan Akrilik (60k).',
+    'Sewa papan ucapan dan papan akrilik standing. Warna bunga dan tulisan bebas diminta.',
     50000,
     'sewa-papan.jpg',
     [
@@ -495,7 +495,7 @@ async function main() {
   rental(
     'sewa-atribut',
     'Sewa Mirror Flower Standing',
-    'Sewa cermin standing berhias rangkaian bunga untuk foto wisuda dan acara spesial. Bisa request warna bunga dan tulisan di cermin.',
+    'Cermin standing berhias bunga untuk foto wisuda dan acara spesial. Warna bunga dan tulisan bisa diminta.',
     70000,
     'mirror-flower.jpg',
     [

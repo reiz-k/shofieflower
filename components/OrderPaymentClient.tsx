@@ -10,8 +10,8 @@ import {
   Clock,
   ShieldCheck,
   Loader2,
-  Sparkles,
   ArrowLeft,
+  XCircle,
 } from 'lucide-react';
 
 interface OrderPaymentProps {
@@ -25,6 +25,7 @@ interface OrderPaymentProps {
     shipping_cost: number;
     total_amount: number;
     status: string;
+    rejection_reason?: string | null;
     items: Array<{
       order_item_id: number;
       qty: number;
@@ -44,11 +45,11 @@ interface OrderPaymentProps {
 
 export default function OrderPaymentClient({ order }: OrderPaymentProps) {
   const router = useRouter();
-  const [simulating, setSimulating] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
 
-  const isPaid =
-    order.status !== 'MENUNGGU_PEMBAYARAN' || order.payment?.status === 'BERHASIL';
+  const isWaitingConfirmation = order.status === 'MENUNGGU_KONFIRMASI';
+  const isCancelled = order.status === 'DIBATALKAN';
+  const isPaid = order.payment?.status === 'BERHASIL';
 
   const formatRupiah = (amount: number) =>
     new Intl.NumberFormat('id-ID', {
@@ -73,27 +74,6 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
     }
   };
 
-  // Simulasi callback Webhook DOKU Sandbox agar penguji dapat memverifikasi alur lunas
-  const handleSimulateDokuSuccess = async () => {
-    setSimulating(true);
-    try {
-      const res = await fetch('/api/payment/doku/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sandbox_simulate: true,
-          order: { invoice_number: order.invoice_number },
-          transaction: { status: 'SUCCESS' },
-        }),
-      });
-      if (res.ok) {
-        router.refresh();
-      }
-    } finally {
-      setSimulating(false);
-    }
-  };
-
   const isExternalDokuUrl =
     order.payment?.payment_url &&
     order.payment.payment_url.startsWith('https://') &&
@@ -102,11 +82,11 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
       <Link
-        href="/"
+        href="/orders"
         className="inline-flex items-center gap-2 text-sm font-medium text-[#1E463A]/80 hover:text-[#D96B8A] mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
-        Kembali ke Beranda
+        Kembali ke Riwayat Pesanan
       </Link>
 
       <div className="bg-white rounded-3xl border border-[#1E463A]/12 shadow-sm overflow-hidden">
@@ -122,7 +102,13 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
                 Invoice #{order.invoice_number}
               </span>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold mt-1">
-                {isPaid ? 'Pembayaran Berhasil Diterima!' : 'Selesaikan Pembayaran'}
+                {isPaid
+                  ? 'Pembayaran Berhasil Diterima!'
+                  : isWaitingConfirmation
+                  ? 'Menunggu Konfirmasi Admin'
+                  : isCancelled
+                  ? 'Pesanan Dibatalkan'
+                  : 'Selesaikan Pembayaran'}
               </h1>
             </div>
 
@@ -130,6 +116,10 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold ${
                 isPaid
                   ? 'bg-emerald-400 text-[#1E463A]'
+                  : isWaitingConfirmation
+                  ? 'bg-orange-400 text-[#1E463A]'
+                  : isCancelled
+                  ? 'bg-red-500 text-white'
                   : 'bg-[#D96B8A] text-white'
               }`}
             >
@@ -137,6 +127,16 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
                 <>
                   <CheckCircle2 className="w-4 h-4" />
                   LUNAS • {order.status}
+                </>
+              ) : isWaitingConfirmation ? (
+                <>
+                  <Clock className="w-4 h-4" />
+                  MENUNGGU KONFIRMASI ADMIN
+                </>
+              ) : isCancelled ? (
+                <>
+                  <XCircle className="w-4 h-4" />
+                  DIBATALKAN
                 </>
               ) : (
                 <>
@@ -153,7 +153,7 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
           <div className="p-5 rounded-2xl bg-[#FAF8F5] border border-[#1E463A]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="text-xs font-medium text-[#1E463A]/70">
-                Total Tagihan DOKU QRIS / Virtual Account
+                Total Tagihan Pembayaran
               </span>
               <p className="text-3xl font-bold text-[#1E463A] mt-0.5">
                 {formatRupiah(order.total_amount)}
@@ -166,29 +166,48 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
             </div>
           </div>
 
-          {/* Area QRIS Dinamis / Tautan DOKU Checkout */}
-          {!isPaid ? (
+          {/* Area QRIS / Status Konfirmasi */}
+          {isWaitingConfirmation ? (
+            <div className="p-6 rounded-2xl bg-orange-50 border border-orange-200 text-orange-950 text-sm space-y-2 text-center">
+              <p className="font-bold text-base">
+                Pesanan Sedang Menunggu Konfirmasi Admin
+              </p>
+              <p className="text-xs opacity-90 max-w-md mx-auto">
+                Karena Anda menyertakan catatan khusus atau foto referensi, admin ShofieFlower sedang mengecek ketersediaan bahan terlebih dahulu. Silakan refresh halaman ini atau cek menu <strong>Pesanan Saya</strong> setelah admin menyetujui.
+              </p>
+            </div>
+          ) : isCancelled ? (
+            <div className="p-6 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-sm space-y-2 text-center">
+              <p className="font-bold text-base">Pesanan Dibatalkan / Ditolak Admin</p>
+              {order.rejection_reason && (
+                <p className="text-xs font-medium">Alasan: {order.rejection_reason}</p>
+              )}
+            </div>
+          ) : !isPaid ? (
             <div className="border border-[#1E463A]/15 rounded-2xl p-6 text-center space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D96B8A]/10 text-[#D96B8A] text-xs font-semibold">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1E463A]/10 text-[#1E463A] text-xs font-semibold">
                 <QrCode className="w-4 h-4" />
-                DOKU QRIS Dinamis & Virtual Account (Sandbox)
+                Scan QRIS ShofieFlower
               </div>
 
-              {/* Tampilan QRIS Dinamis dengan Nominal Terkunci */}
-              <div className="mx-auto w-52 h-52 rounded-2xl border-2 border-dashed border-[#1E463A]/25 bg-[#FAF8F5] flex flex-col items-center justify-center p-4">
-                <QrCode className="w-28 h-28 text-[#1E463A]" />
-                <span className="text-[11px] font-bold text-[#1E463A] mt-2">
+              <div className="mx-auto w-64 rounded-2xl border-2 border-[#1E463A]/15 bg-white flex flex-col items-center justify-center p-4 shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/qris-shofieflower.png"
+                  alt="QRIS ShofieFlower"
+                  className="w-52 h-52 object-contain rounded-xl"
+                />
+                <span className="text-[11px] font-bold text-[#1E463A] mt-3">
                   QRIS SHOFIEFLOWER
                 </span>
-                <span className="text-xs font-bold text-[#D96B8A]">
+                <span className="text-sm font-bold text-[#1E463A]">
                   {formatRupiah(order.total_amount)}
                 </span>
               </div>
 
               <p className="text-xs text-[#1E463A]/75 max-w-md mx-auto">
-                Nominal pembayaran sudah terkunci otomatis sebesar{' '}
-                <strong>{formatRupiah(order.total_amount)}</strong> (termasuk buket, hiasan
-                uang, jasa rangkai, dan ongkos kirim).
+                Silakan scan kode QRIS di atas melalui aplikasi Mobile Banking atau E-Wallet Anda sesuai nominal{' '}
+                <strong>{formatRupiah(order.total_amount)}</strong>.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -199,7 +218,7 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1E463A] text-white text-sm font-semibold hover:bg-[#16352c] transition-colors"
                   >
-                    Buka Halaman Bayar DOKU Sandbox
+                    Bayar via DOKU Checkout (VA / QRIS Otomatis)
                     <ExternalLink className="w-4 h-4" />
                   </a>
                 ) : (
@@ -210,24 +229,9 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#1E463A]/20 text-xs font-semibold text-[#1E463A] hover:bg-[#FAF8F5]"
                   >
                     {generatingLink && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Muat Ulang Sesi DOKU Checkout
+                    Muat Sesi Pembayaran DOKU
                   </button>
                 )}
-
-                {/* Tombol Simulasi Webhook Lunas untuk Pengujian Sandbox */}
-                <button
-                  type="button"
-                  disabled={simulating}
-                  onClick={handleSimulateDokuSuccess}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D96B8A] hover:bg-[#c85a79] text-white text-sm font-semibold transition-colors shadow-sm"
-                >
-                  {simulating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  Simulasikan Pembayaran Berhasil (Webhook DOKU)
-                </button>
               </div>
             </div>
           ) : (
@@ -236,8 +240,7 @@ export default function OrderPaymentClient({ order }: OrderPaymentProps) {
                 Pesanan Anda sedang diproses oleh tim florist & admin ShofieFlower!
               </p>
               <p className="text-xs opacity-85">
-                Status pembayaran telah diverifikasi otomatis oleh sistem DOKU dan jadwal sewa
-                (jika ada) telah dikunci.
+                Status pembayaran telah diverifikasi dan jadwal sewa (jika ada) telah dikunci.
               </p>
             </div>
           )}

@@ -15,9 +15,16 @@ export async function PATCH(
     const { id } = await context.params;
     const orderId = Number(id);
     const body = await req.json();
-    const { status, courier, tracking_no } = body;
+    const { status, courier, tracking_no, rejection_reason } = body;
 
-    const VALID_STATUS = ['MENUNGGU_PEMBAYARAN', 'DIPROSES', 'DIKIRIM', 'SELESAI', 'DIBATALKAN'];
+    const VALID_STATUS = [
+      'MENUNGGU_KONFIRMASI',
+      'MENUNGGU_PEMBAYARAN',
+      'DIPROSES',
+      'DIKIRIM',
+      'SELESAI',
+      'DIBATALKAN',
+    ];
     if (status !== undefined && !VALID_STATUS.includes(status)) {
       return NextResponse.json({ error: 'Status pesanan tidak valid.' }, { status: 400 });
     }
@@ -38,7 +45,13 @@ export async function PATCH(
       return NextResponse.json({ error: 'Pesanan yang sudah dibatalkan tidak bisa diubah.' }, { status: 400 });
     }
 
-    // Validasi Ketat UC-10: Tidak bisa diproses/dikirim jika payment belum BERHASIL
+    if (status === 'DIBATALKAN' && !rejection_reason?.trim()) {
+      return NextResponse.json(
+        { error: 'Alasan penolakan / pembatalan wajib diisi agar diketahui customer.' },
+        { status: 400 }
+      );
+    }
+
     if (
       status &&
       ['DIPROSES', 'DIKIRIM', 'SELESAI'].includes(status) &&
@@ -64,10 +77,26 @@ export async function PATCH(
       if (status) {
         await tx.order.update({
           where: { order_id: orderId },
-          data: { status },
+          data: {
+            status,
+            ...(status === 'DIBATALKAN'
+              ? { rejection_reason: rejection_reason.trim() }
+              : {}),
+          },
         });
 
-        // Jika pesanan berisi barang sewa dan mulai DIKIRIM/SELESAI diserahkan ke penyewa, tandai booking menjadi ACTIVE
+        if (status === 'DIBATALKAN') {
+          const bookingIds = order.items
+            .map((i) => i.rental_booking?.booking_id)
+            .filter((bid): bid is number => Boolean(bid));
+
+          if (bookingIds.length > 0) {
+            await tx.rentalBooking.deleteMany({
+              where: { booking_id: { in: bookingIds } },
+            });
+          }
+        }
+
         if (status === 'DIKIRIM') {
           const bookingIds = order.items
             .map((i) => i.rental_booking?.booking_id)
@@ -82,7 +111,7 @@ export async function PATCH(
         }
       }
 
-      if (courier && tracking_no) {
+      if (courier && tracking_no && status !== 'DIBATALKAN') {
         await tx.shipment.upsert({
           where: { order_id: orderId },
           update: {

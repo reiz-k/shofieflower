@@ -1,8 +1,10 @@
 'use client';
 
 import { Banknote } from 'lucide-react';
+import FallbackImage from '@/components/FallbackImage';
 import {
   MAX_MONEY_SHEETS,
+  optionImageSrc,
   type CustomResult,
   type CustomRules,
   type CustomSelection,
@@ -26,19 +28,19 @@ function Chips({
         const opt = typeof o === 'string' ? o : o.value;
         const text = typeof o === 'string' ? o : o.label;
         return (
-        <button
-          key={opt}
-          type="button"
-          aria-pressed={value === opt}
-          onClick={() => onPick(opt)}
-          className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
-            value === opt
-              ? 'bg-[#1E463A] text-white border-[#1E463A]'
-              : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
-          }`}
-        >
-          {text}
-        </button>
+          <button
+            key={opt}
+            type="button"
+            aria-pressed={value === opt}
+            onClick={() => onPick(opt)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
+              value === opt
+                ? 'bg-[#1E463A] text-white border-[#1E463A]'
+                : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
+            }`}
+          >
+            {text}
+          </button>
         );
       })}
     </div>
@@ -86,21 +88,42 @@ export default function CustomizationPanel({
         <div>
           <span className={labelCls}>Pilih paket</span>
           <div
-            className={rules.package_options.length > 10 ? 'max-h-80 overflow-y-auto pr-1 -mr-1' : undefined}
-            role="group"
+            role="radiogroup"
             aria-label="Pilihan paket"
+            className={`grid gap-2 sm:grid-cols-2 ${
+              rules.package_options.length > 8 ? 'max-h-96 overflow-y-auto pr-1 -mr-1' : ''
+            }`}
           >
-            <Chips
-              options={rules.package_options.map((o) => ({
-                value: o.label,
-                label:
-                  o.extra_price > 0
-                    ? `${o.label}, ${rupiah(basePrice + o.extra_price)}`
-                    : `${o.label}, ${rupiah(basePrice)}`,
-              }))}
-              value={selection.package_option}
-              onPick={(v) => set({ package_option: v })}
-            />
+            {rules.package_options.map((o) => {
+              const active = selection.package_option === o.label;
+              return (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => set({ package_option: o.label })}
+                  className={`flex items-center gap-3 rounded-xl border p-2 pr-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
+                    active
+                      ? 'bg-[#1E463A] text-white border-[#1E463A]'
+                      : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
+                  }`}
+                >
+                  <FallbackImage
+                    src={optionImageSrc(o)}
+                    alt=""
+                    loading="lazy"
+                    className="w-10 h-10 rounded-lg object-cover shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium leading-snug">{o.label}</span>
+                    <span className={`block text-xs font-semibold ${active ? 'text-[#F7B2C4]' : 'text-[#B04161]'}`}>
+                      {rupiah(basePrice + o.extra_price)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <p className="text-xs text-[#7D8C87] mt-2">Harga total di bawah berubah otomatis sesuai paket yang dipilih.</p>
         </div>
@@ -295,6 +318,10 @@ export default function CustomizationPanel({
           </div>
         </dl>
       )}
+
+      <p className="text-xs text-[#7D8C87] bg-[#FAF8F5] border border-[#E6E2DC] rounded-xl px-3.5 py-2.5">
+        Catatan: Pesanan dengan catatan khusus atau foto referensi akan dikonfirmasi ketersediaan bahannya oleh admin terlebih dahulu sebelum tombol pembayaran dibuka.
+      </p>
     </section>
   );
 }

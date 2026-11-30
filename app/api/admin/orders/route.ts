@@ -15,7 +15,15 @@ export async function GET(req: Request) {
     const orders = await prisma.order.findMany({
       where:
         statusFilter && statusFilter !== 'ALL'
-          ? { status: statusFilter as 'MENUNGGU_PEMBAYARAN' | 'DIPROSES' | 'DIKIRIM' | 'SELESAI' | 'DIBATALKAN' }
+          ? {
+              status: statusFilter as
+                | 'MENUNGGU_KONFIRMASI'
+                | 'MENUNGGU_PEMBAYARAN'
+                | 'DIPROSES'
+                | 'DIKIRIM'
+                | 'SELESAI'
+                | 'DIBATALKAN',
+            }
           : undefined,
       include: {
         user: { select: { name: true, email: true, phone: true } },

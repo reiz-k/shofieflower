@@ -1,12 +1,7 @@
 import { prisma } from '@/lib/prisma';
+import { slugify } from '@/lib/slugify';
 
-export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
+export { slugify };
 
 /** Slug unik: "bunga", "bunga-2", "bunga-3", ... */
 export async function uniqueCategorySlug(base: string, ignoreId?: number): Promise<string> {

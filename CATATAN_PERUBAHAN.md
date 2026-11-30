@@ -73,3 +73,11 @@ npx prisma generate
 npx prisma db seed
 ```
 Jalankan `migrate deploy` dulu, karena seed memakai kolom `additional_price`.
+
+## Revisi 30 Nov 2026 (6 poin)
+1. Hero: kartu kanan memakai `public/Foto-toko.jpg` dengan fallback `onError` (components/FallbackImage.tsx).
+2. Deskripsi produk di prisma/seed.ts dipersingkat 1–2 kalimat. Jalankan `npx prisma db seed` untuk menerapkan.
+3. Opsi paket punya thumbnail `w-10 h-10 rounded-lg`. Foto dibaca dari properti `image` opsi atau `/images/options/<slug-opsi>.jpg` (daftar nama file: public/images/options/README.md). Bila foto ada, tampil juga sebagai preview utama.
+4. Upload Foto Referensi (opsional) di detail produk kustom: `POST /api/upload/reference` (wajib login, JPG/PNG/WEBP, maks 5 MB, cek magic-bytes, nama UUID). Kolom baru `reference_image` di `cart_items` & `order_items` (migrasi `20261130000000_add_reference_image`). Tampil di keranjang, pesanan customer, dan pesanan admin. File disajikan lewat `/api/files/...` dari `UPLOAD_DIR` (di Railway arahkan ke Volume, mis. `/data/uploads`). Upload foto produk admin ikut dipindah ke jalur ini.
+5. Minimal sewa: tanggal selesai >= tanggal mulai + 3 hari (lib/rental.ts). UI mengisi/menggeser otomatis; divalidasi lagi di API ketersediaan, keranjang, dan pembuatan pesanan. Tagihan tetap dihitung inklusif (H+3 = 4 hari tagihan).
+6. Tombol WhatsApp melayang kiri-bawah di beranda (components/WhatsAppFloat.tsx, nomor di konstanta `OWNER_WA_NUMBER`).

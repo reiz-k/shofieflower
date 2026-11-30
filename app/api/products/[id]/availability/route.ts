@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { meetsMinRental, MIN_RENTAL_MESSAGE } from '@/lib/rental';
 
 export async function GET(
   req: Request,
@@ -33,6 +34,10 @@ export async function GET(
         { error: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.' },
         { status: 400 }
       );
+    }
+
+    if (!meetsMinRental(startParam, endParam)) {
+      return NextResponse.json({ error: MIN_RENTAL_MESSAGE }, { status: 400 });
     }
 
     const product = await prisma.product.findUnique({

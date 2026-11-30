@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dayGap, MIN_RENTAL_GAP_DAYS, MIN_RENTAL_MESSAGE } from '@/lib/rental';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { computeShippingCost } from '@/app/api/shipping/calculate/route';
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
         extra_cost: number;
         subtotal: number;
         custom_note: string | null;
+        reference_image: string | null;
         is_rental: boolean;
         rental_start: Date | null;
         rental_end: Date | null;
@@ -98,6 +100,10 @@ export async function POST(req: Request) {
           }
           targetVariantId = targetVariant.variant_id;
           variantExtra = Number(targetVariant.additional_price);
+
+          if (dayGap(item.rental_start.toISOString(), item.rental_end.toISOString()) < MIN_RENTAL_GAP_DAYS) {
+            throw new Error(`"${item.product.name}": ${MIN_RENTAL_MESSAGE}`);
+          }
 
           const startDate = new Date(item.rental_start);
           const endDate = new Date(item.rental_end);
@@ -142,6 +148,7 @@ export async function POST(req: Request) {
           extra_cost: customExtra,
           subtotal: rowSubtotal,
           custom_note: item.custom_note,
+          reference_image: item.reference_image,
           is_rental: isRental,
           rental_start: item.rental_start,
           rental_end: item.rental_end,
@@ -156,6 +163,10 @@ export async function POST(req: Request) {
           ? `[PICKUP TOKO] Penerima: ${recipient_name} (${recipient_phone}) | Jadwal: ${delivery_date || '-'}`
           : `[DELIVERY] ${delivery_address} | Penerima: ${recipient_name} (${recipient_phone}) | Jadwal: ${delivery_date || '-'}`;
 
+      const needsAdminConfirmation = preparedItems.some(
+        (item) => Boolean(item.custom_note?.trim()) || Boolean(item.reference_image)
+      );
+
       const order = await tx.order.create({
         data: {
           user_id: userId,
@@ -166,12 +177,11 @@ export async function POST(req: Request) {
           distance_km: distanceKm,
           shipping_cost: shippingCost,
           total: grandTotal,
-          status: 'MENUNGGU_PEMBAYARAN',
+          status: needsAdminConfirmation ? 'MENUNGGU_KONFIRMASI' : 'MENUNGGU_PEMBAYARAN',
         },
       });
 
       for (const pItem of preparedItems) {
-        // Jika item sewa dengan qty > 1, pisahkan per unit agar masing-masing punya 1 RentalBooking (relasi 1-to-1)
         const loopCount = pItem.is_rental ? pItem.qty : 1;
         const itemQty = pItem.is_rental ? 1 : pItem.qty;
 
@@ -185,6 +195,7 @@ export async function POST(req: Request) {
               price: pItem.price,
               extra_cost: pItem.extra_cost,
               custom_note: pItem.custom_note,
+              reference_image: pItem.reference_image,
               rental_start: pItem.rental_start,
               rental_end: pItem.rental_end,
             },
@@ -217,10 +228,14 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        message: 'Pesanan berhasil dibuat.',
+        message:
+          createdOrder.status === 'MENUNGGU_KONFIRMASI'
+            ? 'Pesanan dikirim ke admin untuk konfirmasi ketersediaan bahan terlebih dahulu.'
+            : 'Pesanan berhasil dibuat.',
         order_id: createdOrder.order_id,
         invoice_number: createdOrder.invoice_number,
         total_amount: Number(createdOrder.total),
+        status: createdOrder.status,
       },
       { status: 201 }
     );

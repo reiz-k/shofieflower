@@ -16,10 +16,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import CustomizationPanel from '@/components/CustomizationPanel';
+import ReferenceUpload from '@/components/ReferenceUpload';
+import { addDaysStr, meetsMinRental, MIN_RENTAL_GAP_DAYS, MIN_RENTAL_MESSAGE } from '@/lib/rental';
 import {
   computeCustom,
   defaultSelection,
   hasAnyCustomOption,
+  optionImageSrc,
   parseRules,
   type CustomSelection,
 } from '@/lib/custom-rules';
@@ -57,6 +60,7 @@ export default function ProductDetailClient({
   // State umum
   const [qty, setQty] = useState(1);
   const [customNote, setCustomNote] = useState('');
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
@@ -68,6 +72,27 @@ export default function ProductDetailClient({
     product.is_customizable && product.product_type !== 'RENTAL' && hasAnyCustomOption(rules);
   const [selection, setSelection] = useState<CustomSelection>(() => defaultSelection(rules));
   const [showErrors, setShowErrors] = useState(false);
+
+  // Foto paket terpilih jadi preview utama bila file-nya ada di public/images/options
+  const selectedPackage = rules.package_options?.find((o) => o.label === selection.package_option);
+  const optionSrc = customEnabled && selectedPackage ? optionImageSrc(selectedPackage) : null;
+  const [loadedOptionSrc, setLoadedOptionSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!optionSrc) return;
+    let cancelled = false;
+    const probe = new window.Image();
+    probe.onload = () => {
+      if (!cancelled) setLoadedOptionSrc(optionSrc);
+    };
+    probe.onerror = () => {
+      if (!cancelled) setLoadedOptionSrc(null);
+    };
+    probe.src = optionSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [optionSrc]);
+  const previewSrc = optionSrc && loadedOptionSrc === optionSrc ? optionSrc : product.image_url;
 
   // State Sewa (RENTAL)
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
@@ -108,6 +133,15 @@ export default function ProductDetailClient({
     if (product.product_type !== 'RENTAL') return;
     if (!rentalStart || !rentalEnd) {
       setAvailability(null);
+      return;
+    }
+    if (!meetsMinRental(rentalStart, rentalEnd)) {
+      setAvailability({
+        available: false,
+        availableStock: 0,
+        rentalDays: 1,
+        error: MIN_RENTAL_MESSAGE,
+      });
       return;
     }
 
@@ -176,6 +210,12 @@ export default function ProductDetailClient({
     setSubmitting(true);
     setFeedback(null);
 
+    if (product.product_type === 'RENTAL' && !meetsMinRental(rentalStart, rentalEnd)) {
+      setFeedback({ type: 'error', text: MIN_RENTAL_MESSAGE });
+      setSubmitting(false);
+      return;
+    }
+
     if (customEnabled && custom.errors.length > 0) {
       setShowErrors(true);
       setFeedback({ type: 'error', text: custom.errors[0] });
@@ -198,6 +238,7 @@ export default function ProductDetailClient({
           qty,
           custom_note: noteParts.length > 0 ? noteParts.join(' | ') : null,
           custom: customEnabled ? selection : null,
+          reference_image: customEnabled ? referenceImage : null,
           rental_start: product.product_type === 'RENTAL' ? rentalStart : null,
           rental_end: product.product_type === 'RENTAL' ? rentalEnd : null,
         }),
@@ -236,10 +277,10 @@ export default function ProductDetailClient({
         {/* Kolom Kiri: Gambar Produk */}
         <div className="lg:col-span-5">
           <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-[#1E463A]/5 border border-[#1E463A]/10 shadow-sm">
-            {product.image_url ? (
+            {previewSrc ? (
               <img
-                src={product.image_url}
-                alt={product.name}
+                src={previewSrc}
+                alt={previewSrc === product.image_url ? product.name : `${product.name}: ${selectedPackage?.label}`}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -352,10 +393,12 @@ export default function ProductDetailClient({
                     min={todayStr}
                     value={rentalStart}
                     onChange={(e) => {
-                      setRentalStart(e.target.value);
-                      if (rentalEnd && e.target.value > rentalEnd) {
-                        setRentalEnd(e.target.value);
-                      }
+                      const start = e.target.value;
+                      setRentalStart(start);
+                      if (!start) return;
+                      // Tanggal selesai otomatis minimal H+3 dari tanggal mulai
+                      const minEnd = addDaysStr(start, MIN_RENTAL_GAP_DAYS);
+                      if (!rentalEnd || rentalEnd < minEnd) setRentalEnd(minEnd);
                     }}
                     className="w-full rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#1E463A] focus:outline-none focus:border-[#1E463A]"
                   />
@@ -366,13 +409,16 @@ export default function ProductDetailClient({
                   </label>
                   <input
                     type="date"
-                    min={rentalStart || todayStr}
+                    min={rentalStart ? addDaysStr(rentalStart, MIN_RENTAL_GAP_DAYS) : addDaysStr(todayStr, MIN_RENTAL_GAP_DAYS)}
                     value={rentalEnd}
                     onChange={(e) => setRentalEnd(e.target.value)}
                     className="w-full rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#1E463A] focus:outline-none focus:border-[#1E463A]"
                   />
                 </div>
               </div>
+              <p className="text-xs text-[#7D8C87] -mt-2">
+                Minimal masa sewa {MIN_RENTAL_GAP_DAYS} hari: tanggal selesai otomatis diatur H+{MIN_RENTAL_GAP_DAYS} dari tanggal mulai.
+              </p>
 
               {/* Status Ketersediaan Real-Time */}
               {checkingAvail && (
@@ -422,6 +468,8 @@ export default function ProductDetailClient({
               )}
             </div>
           )}
+
+          {customEnabled && <ReferenceUpload value={referenceImage} onChange={setReferenceImage} />}
 
           {/* Input Catatan / Ucapan Kartu */}
           <div className="bg-white p-6 rounded-2xl border border-[#1E463A]/12 shadow-sm">

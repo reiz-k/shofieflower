@@ -1,3 +1,5 @@
+import { slugify } from '@/lib/slugify';
+
 /**
  * Aturan custom request (UC-04) per produk, dibaca dari kolom products.custom_rules.
  * Modul ini dipakai di browser (untuk kalkulator real-time) DAN di server (untuk
@@ -7,6 +9,15 @@
 export interface PricedOption {
   label: string;
   extra_price: number;
+  /** Path foto opsi, misalnya "/images/options/round-bucket-b.jpg". Bila kosong dipakai path otomatis dari label. */
+  image?: string;
+}
+
+/** Folder foto opsi paket. Taruh file di public/images/options/<slug-label>.jpg. */
+export const OPTION_IMAGE_DIR = '/images/options';
+
+export function optionImageSrc(opt: PricedOption): string {
+  return opt.image || `${OPTION_IMAGE_DIR}/${slugify(opt.label)}.jpg`;
 }
 
 export interface CustomRules {
@@ -66,9 +77,11 @@ function parseOptions(v: unknown): PricedOption[] | undefined {
       typeof (o as PricedOption).label === 'string' &&
       typeof (o as PricedOption).extra_price === 'number'
     ) {
+      const image = (o as PricedOption).image;
       out.push({
         label: (o as PricedOption).label,
         extra_price: Math.max(0, (o as PricedOption).extra_price),
+        ...(typeof image === 'string' && image.startsWith('/') ? { image } : {}),
       });
     }
   }

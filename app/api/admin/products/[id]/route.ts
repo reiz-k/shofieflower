@@ -28,6 +28,24 @@ export async function PUT(
       variants = [],
     } = body;
 
+    const existing = await prisma.product.findUnique({
+      where: { product_id: productId },
+      select: { custom_rules: true },
+    });
+
+    const oldRules =
+      existing?.custom_rules && typeof existing.custom_rules === 'object'
+        ? (existing.custom_rules as Record<string, unknown>)
+        : {};
+
+    const mergedCustomRules = is_customizable
+      ? {
+          ...oldRules,
+          ...(custom_rules && typeof custom_rules === 'object' ? custom_rules : {}),
+          ...(oldRules.package_options ? { allow_money_bouquet: undefined } : {}),
+        }
+      : null;
+
     const updated = await prisma.$transaction(async (tx) => {
       const prod = await tx.product.update({
         where: { product_id: productId },
@@ -39,12 +57,11 @@ export async function PUT(
           image,
           product_type,
           is_customizable: Boolean(is_customizable),
-          custom_rules: custom_rules || null,
+          custom_rules: mergedCustomRules,
           stock_availability: Number(stock_availability) || 0,
         },
       });
 
-      // Sinkronisasi varian: update yang sudah ada, buat yang baru, hapus yang dihapus
       const incomingIds = variants
         .filter((v: { variant_id?: number }) => v.variant_id)
         .map((v: { variant_id: number }) => Number(v.variant_id));

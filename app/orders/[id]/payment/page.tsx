@@ -48,6 +48,7 @@ export default async function OrderPaymentPage({
     shipping_cost: Number(order.shipping_cost),
     total_amount: Number(order.total),
     status: order.status,
+    rejection_reason: order.rejection_reason,
     items: order.items.map((item) => ({
       order_item_id: item.order_item_id,
       qty: item.qty,
