@@ -63,7 +63,7 @@ export default async function HomePage() {
               </h1>
 
               <p className="text-base sm:text-lg text-[#4F5E59] max-w-2xl leading-relaxed">
-                Pesan buket bunga segar, kustomisasi buket uang dengan kalkulasi
+                Pesan buket bunga, kustomisasi buket uang dengan kalkulasi
                 otomatis, hingga sewa set toga dan jas wisuda dengan jaminan
                 ketersediaan tanggal tanpa bentrok.
               </p>
