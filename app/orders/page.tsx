@@ -59,7 +59,7 @@ export default async function CustomerOrdersPage() {
     switch (status) {
       case 'MENUNGGU_KONFIRMASI':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-100 text-pink-800">
             <Clock className="w-3.5 h-3.5" />
             Menunggu Konfirmasi Admin
           </span>
@@ -188,6 +188,17 @@ export default async function CustomerOrdersPage() {
                     </div>
                   </div>
 
+                  {order.status === 'MENUNGGU_KONFIRMASI' && (
+                    <div className="px-6 py-3 bg-pink-50 border-b border-[#D96B8A]/20 text-xs text-[#1E463A]">
+                      Pesanan dengan foto referensi dicek admin dulu untuk memastikan bahan dan modelnya tersedia. Tombol bayar muncul setelah disetujui.
+                    </div>
+                  )}
+                  {order.admin_note && (
+                    <div className="px-6 py-3 bg-[#FAF8F5] border-b border-[#1E463A]/10 text-xs text-[#1E463A]">
+                      <strong>Pesan dari admin:</strong> {order.admin_note}
+                    </div>
+                  )}
+
                   {/* Daftar Item Custom / Sewa */}
                   <div className="p-6 divide-y divide-[#1E463A]/10">
                     {order.items.map((item) => {
@@ -254,18 +265,9 @@ export default async function CustomerOrdersPage() {
                                 </div>
                               )}
                               {item.reference_image && (
-                                <a
-                                  href={item.reference_image}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-2 text-xs text-[#1E463A]/85 hover:text-[#D96B8A]"
-                                >
+                                <a href={item.reference_image} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs text-[#1E463A]/85 hover:text-[#D96B8A]">
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={item.reference_image}
-                                    alt="Foto referensi"
-                                    className="w-14 h-14 rounded-lg object-cover border border-[#E6E2DC]"
-                                  />
+                                  <img src={item.reference_image} alt="Foto referensi" className="w-14 h-14 rounded-lg object-cover border border-[#E6E2DC]" />
                                   <span>Foto referensi</span>
                                 </a>
                               )}
@@ -323,18 +325,6 @@ export default async function CustomerOrdersPage() {
                           <CreditCard className="w-4 h-4" />
                           Bayar Sekarang
                         </Link>
-                      )}
-
-                      {order.status === 'MENUNGGU_KONFIRMASI' && (
-                        <span className="px-4 py-2 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-medium">
-                          Admin sedang mengecek ketersediaan bahan & referensi Anda. Tombol bayar muncul setelah disetujui.
-                        </span>
-                      )}
-
-                      {order.status === 'DIBATALKAN' && order.rejection_reason && (
-                        <span className="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-                          Alasan Ditolak: {order.rejection_reason}
-                        </span>
                       )}
                     </div>
                   </div>

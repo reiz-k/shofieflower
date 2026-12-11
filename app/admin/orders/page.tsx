@@ -20,14 +20,7 @@ interface AdminOrder {
   distance_km: number;
   shipping_cost: number;
   total: number;
-  status:
-    | 'MENUNGGU_KONFIRMASI'
-    | 'MENUNGGU_PEMBAYARAN'
-    | 'DIPROSES'
-    | 'DIKIRIM'
-    | 'SELESAI'
-    | 'DIBATALKAN';
-  rejection_reason?: string | null;
+  status: 'MENUNGGU_KONFIRMASI' | 'MENUNGGU_PEMBAYARAN' | 'DIPROSES' | 'DIKIRIM' | 'SELESAI' | 'DIBATALKAN';
   user: { name: string; email: string; phone: string };
   items: Array<{
     order_item_id: number;
@@ -50,15 +43,7 @@ interface AdminOrder {
   } | null;
 }
 
-const STATUS_TABS = [
-  'ALL',
-  'MENUNGGU_KONFIRMASI',
-  'MENUNGGU_PEMBAYARAN',
-  'DIPROSES',
-  'DIKIRIM',
-  'SELESAI',
-  'DIBATALKAN',
-];
+const STATUS_TABS = ['ALL', 'MENUNGGU_KONFIRMASI', 'MENUNGGU_PEMBAYARAN', 'DIPROSES', 'DIKIRIM', 'SELESAI'];
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -66,10 +51,10 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
 
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [adminNote, setAdminNote] = useState('');
   const [nextStatus, setNextStatus] = useState<AdminOrder['status']>('DIPROSES');
   const [courier, setCourier] = useState('');
   const [trackingNo, setTrackingNo] = useState('');
-  const [rejectionReason, setRejectionReason] = useState('');
   const [updating, setUpdating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -91,40 +76,10 @@ export default function AdminOrdersPage() {
   const openDetailModal = (order: AdminOrder) => {
     setSelectedOrder(order);
     setNextStatus(order.status);
+    setAdminNote('');
     setCourier(order.shipment?.courier || 'Kurir Internal ShofieFlower / GoSend');
     setTrackingNo(order.shipment?.tracking_no || '');
-    setRejectionReason(order.rejection_reason || '');
     setErrorMsg(null);
-  };
-
-  const handleQuickDecision = async (targetStatus: 'MENUNGGU_PEMBAYARAN' | 'DIBATALKAN') => {
-    if (!selectedOrder) return;
-    if (targetStatus === 'DIBATALKAN' && !rejectionReason.trim()) {
-      setErrorMsg('Tuliskan alasan penolakan terlebih dahulu.');
-      return;
-    }
-
-    setUpdating(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch(`/api/admin/orders/${selectedOrder.order_id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: targetStatus,
-          rejection_reason: rejectionReason,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Gagal memperbarui pesanan.');
-      } else {
-        setSelectedOrder(null);
-        await fetchOrders();
-      }
-    } finally {
-      setUpdating(false);
-    }
   };
 
   const handleUpdateOrder = async (e: React.FormEvent) => {
@@ -142,7 +97,7 @@ export default function AdminOrdersPage() {
           status: nextStatus,
           courier,
           tracking_no: trackingNo,
-          rejection_reason: rejectionReason,
+          admin_note: adminNote,
         }),
       });
 
@@ -174,7 +129,7 @@ export default function AdminOrdersPage() {
           Daftar Pesanan & Pengiriman
         </h1>
         <p className="text-sm text-[#1E463A]/70 mt-1">
-          Konfirmasi pesanan custom sebelum pembayaran, verifikasi pembayaran DOKU, dan kelola
+          Verifikasi status pembayaran DOKU, periksa catatan custom rangkaian uang, dan kelola
           pengiriman kurir.
         </p>
       </div>
@@ -192,7 +147,7 @@ export default function AdminOrdersPage() {
                 : 'bg-white text-[#1E463A] border border-[#1E463A]/15 hover:border-[#1E463A]/40'
             }`}
           >
-            {tab === 'ALL' ? 'Semua Pesanan' : tab.replace(/_/g, ' ')}
+            {tab === 'ALL' ? 'Semua Pesanan' : tab.replace('_', ' ')}
           </button>
         ))}
       </div>
@@ -258,16 +213,8 @@ export default function AdminOrdersPage() {
                   </td>
 
                   <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        order.status === 'MENUNGGU_KONFIRMASI'
-                          ? 'bg-orange-100 text-orange-800'
-                          : order.status === 'DIBATALKAN'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-[#1E463A]/10 text-[#1E463A]'
-                      }`}
-                    >
-                      {order.status.replace(/_/g, ' ')}
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1E463A]/10 text-[#1E463A]">
+                      {order.status.replaceAll('_', ' ')}
                     </span>
                   </td>
 
@@ -351,85 +298,25 @@ export default function AdminOrdersPage() {
                     </div>
                   )}
                   {item.reference_image && (
-                    <a
-                      href={item.reference_image}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-2.5 rounded-xl bg-pink-50/80 border border-[#D96B8A]/25 text-xs text-[#1E463A] hover:border-[#D96B8A]"
-                    >
+                    <a href={item.reference_image} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-2.5 rounded-xl bg-pink-50/80 border border-[#D96B8A]/25 text-xs text-[#1E463A] hover:border-[#D96B8A]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.reference_image}
-                        alt="Foto referensi customer"
-                        className="w-20 h-20 rounded-lg object-cover"
-                      />
-                      <span>
-                        <strong>Foto Referensi Customer</strong>
-                        <br />
-                        Klik untuk memperbesar
-                      </span>
+                      <img src={item.reference_image} alt="Foto referensi customer" className="w-20 h-20 rounded-lg object-cover" />
+                      <span><strong>Foto Referensi Customer</strong><br />Klik untuk memperbesar</span>
                     </a>
                   )}
                 </div>
               ))}
             </div>
 
-            {/* Panel Konfirmasi Admin Sebelum Pembayaran */}
-            {selectedOrder.status === 'MENUNGGU_KONFIRMASI' && (
-              <div className="p-4 rounded-2xl bg-orange-50 border border-orange-200 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-orange-950">
-                    Pesanan ini memuat catatan/referensi custom dan menunggu konfirmasi bahan dari Anda.
-                  </p>
-                  <a
-                    href={`https://wa.me/${selectedOrder.user.phone.replace(/^0/, '62').replace(/\D/g, '')}?text=${encodeURIComponent(
-                      `Halo ${selectedOrder.user.name}, saya admin ShofieFlower ingin mengonfirmasi pesanan ${selectedOrder.invoice_number}.`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
-                  >
-                    Chat Customer via WA
-                  </a>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-orange-950 mb-1">
-                    Alasan Penolakan (wajib diisi jika menolak pesanan)
-                  </label>
-                  <input
-                    type="text"
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="Contoh: Stok bunga biru kosong, hanya tersedia warna pink/putih"
-                    className="w-full rounded-xl border border-orange-300 bg-white px-3.5 py-2 text-xs"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={updating}
-                    onClick={() => handleQuickDecision('MENUNGGU_PEMBAYARAN')}
-                    className="px-4 py-2 rounded-xl bg-[#1E463A] text-white text-xs font-semibold hover:bg-[#16352c]"
-                  >
-                    Setujui & Buka Pembayaran
-                  </button>
-                  <button
-                    type="button"
-                    disabled={updating}
-                    onClick={() => handleQuickDecision('DIBATALKAN')}
-                    className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
-                  >
-                    Tolak Pesanan
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Form Update Status & Input Pengiriman (shipments) */}
             <form onSubmit={handleUpdateOrder} className="space-y-4 pt-2 border-t border-[#1E463A]/10">
-              {!isPaymentPaid && (
+              {selectedOrder.status === 'MENUNGGU_KONFIRMASI' && (
+                <div className="p-3.5 rounded-xl bg-pink-50 border border-[#D96B8A]/30 text-[#1E463A] text-xs">
+                  Pesanan ini membawa foto referensi. Periksa apakah bahan dan modelnya tersedia, lalu pilih <strong>SETUJUI</strong> atau <strong>TOLAK</strong>.
+                </div>
+              )}
+
+              {!isPaymentPaid && selectedOrder.status !== 'MENUNGGU_KONFIRMASI' && (
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <span>
@@ -450,8 +337,14 @@ export default function AdminOrdersPage() {
                   onChange={(e) => setNextStatus(e.target.value as AdminOrder['status'])}
                   className="w-full rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-medium"
                 >
-                  <option value="MENUNGGU_KONFIRMASI">MENUNGGU KONFIRMASI</option>
-                  <option value="MENUNGGU_PEMBAYARAN">MENUNGGU PEMBAYARAN</option>
+                  {selectedOrder.status === 'MENUNGGU_KONFIRMASI' && (
+                    <option value="MENUNGGU_KONFIRMASI">MENUNGGU KONFIRMASI (belum diputuskan)</option>
+                  )}
+                  <option value="MENUNGGU_PEMBAYARAN">
+                    {selectedOrder.status === 'MENUNGGU_KONFIRMASI'
+                      ? 'SETUJUI (customer lanjut bayar)'
+                      : 'MENUNGGU PEMBAYARAN'}
+                  </option>
                   <option value="DIPROSES" disabled={!isPaymentPaid}>
                     DIPROSES (Florist Merangkai / Siapkan Unit)
                   </option>
@@ -461,24 +354,25 @@ export default function AdminOrdersPage() {
                   <option value="SELESAI" disabled={!isPaymentPaid}>
                     SELESAI
                   </option>
-                  <option value="DIBATALKAN">DIBATALKAN</option>
+                  <option value="DIBATALKAN">
+                    {selectedOrder.status === 'MENUNGGU_KONFIRMASI' ? 'TOLAK / BATALKAN (wajib isi alasan)' : 'DIBATALKAN'}
+                  </option>
                 </select>
               </div>
 
-              {nextStatus === 'DIBATALKAN' && (
-                <div>
-                  <label className="block text-xs font-semibold mb-1 text-red-700">
-                    Alasan Pembatalan / Penolakan (wajib diisi)
-                  </label>
-                  <input
-                    type="text"
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="Contoh: Bahan tidak tersedia sesuai request"
-                    className="w-full rounded-xl border border-red-300 bg-red-50/40 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  Pesan untuk customer {selectedOrder.status === 'MENUNGGU_KONFIRMASI' ? '(alasan bila ditolak, mis. bahan tidak tersedia)' : '(opsional)'}
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={255}
+                  value={adminNote}
+                  onChange={(e) => setAdminNote(e.target.value)}
+                  placeholder="Contoh: Maaf, bunga jenis ini sedang kosong. Silakan pilih paket lain."
+                  className="w-full rounded-xl border border-[#1E463A]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
+                />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

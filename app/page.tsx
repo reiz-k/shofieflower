@@ -125,7 +125,8 @@ export default async function HomePage() {
                   Sewa Anti-Bentrok & Steril
                 </h3>
                 <p className="text-sm text-[#5C6B66] leading-relaxed">
-                  Sistem mengunci jadwal sewa toga & jas per ukuran sehingga memudahkan pemesanan.
+                  Sistem mengunci jadwal sewa toga & jas per ukuran beserta jeda 1 hari
+                  laundry otomatis.
                 </p>
               </div>
             </div>
@@ -136,10 +137,11 @@ export default async function HomePage() {
               </div>
               <div className="space-y-1">
                 <h3 className="font-serif text-lg font-semibold text-[#1E463A]">
-                  Custom Hiasan
+                  Custom Hiasan Uang Otomatis
                 </h3>
                 <p className="text-sm text-[#5C6B66] leading-relaxed">
-                Customisasi buket uang, pecahan, jumlah lembar, dan warna wrapping dengan rincian tagihan transparan.
+                  Pilih pecahan uang, jumlah lembar, dan warna wrapping dengan rincian
+                  tagihan transparan.
                 </p>
               </div>
             </div>

@@ -15,16 +15,10 @@ export async function PATCH(
     const { id } = await context.params;
     const orderId = Number(id);
     const body = await req.json();
-    const { status, courier, tracking_no, rejection_reason } = body;
+    const { status, courier, tracking_no, admin_note } = body;
+    const note = typeof admin_note === 'string' ? admin_note.trim().slice(0, 255) : '';
 
-    const VALID_STATUS = [
-      'MENUNGGU_KONFIRMASI',
-      'MENUNGGU_PEMBAYARAN',
-      'DIPROSES',
-      'DIKIRIM',
-      'SELESAI',
-      'DIBATALKAN',
-    ];
+    const VALID_STATUS = ['MENUNGGU_KONFIRMASI', 'MENUNGGU_PEMBAYARAN', 'DIPROSES', 'DIKIRIM', 'SELESAI', 'DIBATALKAN'];
     if (status !== undefined && !VALID_STATUS.includes(status)) {
       return NextResponse.json({ error: 'Status pesanan tidak valid.' }, { status: 400 });
     }
@@ -45,13 +39,28 @@ export async function PATCH(
       return NextResponse.json({ error: 'Pesanan yang sudah dibatalkan tidak bisa diubah.' }, { status: 400 });
     }
 
-    if (status === 'DIBATALKAN' && !rejection_reason?.trim()) {
+    // Pesanan yang menunggu konfirmasi hanya bisa disetujui (lanjut bayar) atau ditolak (dibatalkan)
+    if (
+      order.status === 'MENUNGGU_KONFIRMASI' &&
+      status &&
+      status !== 'MENUNGGU_KONFIRMASI' &&
+      status !== 'MENUNGGU_PEMBAYARAN' &&
+      status !== 'DIBATALKAN'
+    ) {
       return NextResponse.json(
-        { error: 'Alasan penolakan / pembatalan wajib diisi agar diketahui customer.' },
+        { error: 'Pesanan ini masih menunggu konfirmasi. Setujui atau tolak terlebih dahulu.' },
         { status: 400 }
       );
     }
 
+    if (status === 'DIBATALKAN' && order.status === 'MENUNGGU_KONFIRMASI' && !note) {
+      return NextResponse.json(
+        { error: 'Isi alasan penolakan agar customer tahu kenapa pesanannya dibatalkan.' },
+        { status: 400 }
+      );
+    }
+
+    // Validasi Ketat UC-10: Tidak bisa diproses/dikirim jika payment belum BERHASIL
     if (
       status &&
       ['DIPROSES', 'DIKIRIM', 'SELESAI'].includes(status) &&
@@ -77,26 +86,20 @@ export async function PATCH(
       if (status) {
         await tx.order.update({
           where: { order_id: orderId },
-          data: {
-            status,
-            ...(status === 'DIBATALKAN'
-              ? { rejection_reason: rejection_reason.trim() }
-              : {}),
-          },
+          data: { status, ...(note ? { admin_note: note } : {}) },
         });
 
+        // Pesanan dibatalkan: lepaskan jadwal sewa agar tanggalnya bisa dipesan orang lain
         if (status === 'DIBATALKAN') {
-          const bookingIds = order.items
+          const cancelIds = order.items
             .map((i) => i.rental_booking?.booking_id)
             .filter((bid): bid is number => Boolean(bid));
-
-          if (bookingIds.length > 0) {
-            await tx.rentalBooking.deleteMany({
-              where: { booking_id: { in: bookingIds } },
-            });
+          if (cancelIds.length > 0) {
+            await tx.rentalBooking.deleteMany({ where: { booking_id: { in: cancelIds } } });
           }
         }
 
+        // Jika pesanan berisi barang sewa dan mulai DIKIRIM/SELESAI diserahkan ke penyewa, tandai booking menjadi ACTIVE
         if (status === 'DIKIRIM') {
           const bookingIds = order.items
             .map((i) => i.rental_booking?.booking_id)
@@ -111,7 +114,11 @@ export async function PATCH(
         }
       }
 
-      if (courier && tracking_no && status !== 'DIBATALKAN') {
+      if (!status && note) {
+        await tx.order.update({ where: { order_id: orderId }, data: { admin_note: note } });
+      }
+
+      if (courier && tracking_no) {
         await tx.shipment.upsert({
           where: { order_id: orderId },
           update: {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { dayGap, MIN_RENTAL_GAP_DAYS, MIN_RENTAL_MESSAGE } from '@/lib/rental';
+import { itemNeedsReview } from '@/lib/order-review';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { computeShippingCost } from '@/app/api/shipping/calculate/route';
@@ -163,9 +164,7 @@ export async function POST(req: Request) {
           ? `[PICKUP TOKO] Penerima: ${recipient_name} (${recipient_phone}) | Jadwal: ${delivery_date || '-'}`
           : `[DELIVERY] ${delivery_address} | Penerima: ${recipient_name} (${recipient_phone}) | Jadwal: ${delivery_date || '-'}`;
 
-      const needsAdminConfirmation = preparedItems.some(
-        (item) => Boolean(item.custom_note?.trim()) || Boolean(item.reference_image)
-      );
+      const needsReview = preparedItems.some((i) => itemNeedsReview(i));
 
       const order = await tx.order.create({
         data: {
@@ -177,11 +176,12 @@ export async function POST(req: Request) {
           distance_km: distanceKm,
           shipping_cost: shippingCost,
           total: grandTotal,
-          status: needsAdminConfirmation ? 'MENUNGGU_KONFIRMASI' : 'MENUNGGU_PEMBAYARAN',
+          status: needsReview ? 'MENUNGGU_KONFIRMASI' : 'MENUNGGU_PEMBAYARAN',
         },
       });
 
       for (const pItem of preparedItems) {
+        // Jika item sewa dengan qty > 1, pisahkan per unit agar masing-masing punya 1 RentalBooking (relasi 1-to-1)
         const loopCount = pItem.is_rental ? pItem.qty : 1;
         const itemQty = pItem.is_rental ? 1 : pItem.qty;
 
@@ -228,14 +228,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        message:
-          createdOrder.status === 'MENUNGGU_KONFIRMASI'
-            ? 'Pesanan dikirim ke admin untuk konfirmasi ketersediaan bahan terlebih dahulu.'
-            : 'Pesanan berhasil dibuat.',
+        message: 'Pesanan berhasil dibuat.',
         order_id: createdOrder.order_id,
         invoice_number: createdOrder.invoice_number,
         total_amount: Number(createdOrder.total),
-        status: createdOrder.status,
+        needs_review: createdOrder.status === 'MENUNGGU_KONFIRMASI',
       },
       { status: 201 }
     );

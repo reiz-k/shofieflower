@@ -38,6 +38,10 @@ export default async function OrderPaymentPage({
     notFound();
   }
 
+  if (order.status === 'MENUNGGU_KONFIRMASI') {
+    redirect('/orders');
+  }
+
   const serializedOrder = {
     order_id: order.order_id,
     invoice_number: order.invoice_number,
@@ -48,7 +52,6 @@ export default async function OrderPaymentPage({
     shipping_cost: Number(order.shipping_cost),
     total_amount: Number(order.total),
     status: order.status,
-    rejection_reason: order.rejection_reason,
     items: order.items.map((item) => ({
       order_item_id: item.order_item_id,
       qty: item.qty,
@@ -69,7 +72,16 @@ export default async function OrderPaymentPage({
 
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
-      <OrderPaymentClient order={serializedOrder} />
+      <OrderPaymentClient
+        order={serializedOrder}
+        dokuScriptUrl={
+          (process.env.DOKU_API_URL || '').includes('sandbox')
+            ? 'https://sandbox.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js'
+            : process.env.DOKU_API_URL
+            ? 'https://jokul.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js'
+            : 'https://sandbox.doku.com/jokul-checkout-js/v1/jokul-checkout-1.0.0.js'
+        }
+      />
     </div>
   );
 }

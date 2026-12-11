@@ -28,19 +28,19 @@ function Chips({
         const opt = typeof o === 'string' ? o : o.value;
         const text = typeof o === 'string' ? o : o.label;
         return (
-          <button
-            key={opt}
-            type="button"
-            aria-pressed={value === opt}
-            onClick={() => onPick(opt)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
-              value === opt
-                ? 'bg-[#1E463A] text-white border-[#1E463A]'
-                : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
-            }`}
-          >
-            {text}
-          </button>
+        <button
+          key={opt}
+          type="button"
+          aria-pressed={value === opt}
+          onClick={() => onPick(opt)}
+          className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
+            value === opt
+              ? 'bg-[#1E463A] text-white border-[#1E463A]'
+              : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
+          }`}
+        >
+          {text}
+        </button>
         );
       })}
     </div>
@@ -318,10 +318,6 @@ export default function CustomizationPanel({
           </div>
         </dl>
       )}
-
-      <p className="text-xs text-[#7D8C87] bg-[#FAF8F5] border border-[#E6E2DC] rounded-xl px-3.5 py-2.5">
-        Catatan: Pesanan dengan catatan khusus atau foto referensi akan dikonfirmasi ketersediaan bahannya oleh admin terlebih dahulu sebelum tombol pembayaran dibuka.
-      </p>
     </section>
   );
 }

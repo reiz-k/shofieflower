@@ -107,8 +107,8 @@ model Product {
 }
 
 model ProductVariant {
-  variant_id       Int     @id @default(autoincrement())
-  product_id       Int
+  variant_id   Int    @id @default(autoincrement())
+  product_id   Int
   size_or_type     String  @db.VarChar(50)
   stock_qty        Int     @default(0)
   additional_price Decimal @default(0.00) @db.Decimal(12, 2)
@@ -148,16 +148,16 @@ model Cart {
 }
 
 model CartItem {
-  cart_item_id    Int       @id @default(autoincrement())
-  cart_id         Int
-  product_id      Int
-  variant_id      Int?
-  qty             Int       @default(1)
-  custom_note     String?   @db.Text
-  extra_cost      Decimal   @default(0.00) @db.Decimal(12, 2)
-  reference_image String?   @db.VarChar(255)
-  rental_start    DateTime? @db.Date
-  rental_end      DateTime? @db.Date
+  cart_item_id Int       @id @default(autoincrement())
+  cart_id      Int
+  product_id   Int
+  variant_id   Int?
+  qty          Int       @default(1)
+  custom_note  String?   @db.Text
+  extra_cost   Decimal   @default(0.00) @db.Decimal(12, 2)
+  reference_image String? @db.VarChar(255)
+  rental_start DateTime? @db.Date
+  rental_end   DateTime? @db.Date
 
   cart    Cart            @relation(fields: [cart_id], references: [cart_id], onDelete: Cascade)
   product Product         @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
@@ -181,7 +181,7 @@ model Order {
   shipping_cost    Decimal     @default(0.00) @db.Decimal(12, 2)
   total            Decimal     @db.Decimal(12, 2)
   status           OrderStatus @default(MENUNGGU_PEMBAYARAN)
-  rejection_reason String?     @db.Text
+  admin_note       String?     @db.VarChar(255)
 
   user     User        @relation(fields: [user_id], references: [user_id], onDelete: Restrict)
   items    OrderItem[]
@@ -193,17 +193,17 @@ model Order {
 }
 
 model OrderItem {
-  order_item_id   Int       @id @default(autoincrement())
-  order_id        Int
-  product_id      Int
-  variant_id      Int?
-  qty             Int
-  price           Decimal   @db.Decimal(12, 2)
-  custom_note     String?   @db.Text
-  extra_cost      Decimal   @default(0.00) @db.Decimal(12, 2)
-  reference_image String?   @db.VarChar(255)
-  rental_start    DateTime? @db.Date
-  rental_end      DateTime? @db.Date
+  order_item_id Int       @id @default(autoincrement())
+  order_id      Int
+  product_id    Int
+  variant_id    Int?
+  qty           Int
+  price         Decimal   @db.Decimal(12, 2)
+  custom_note   String?   @db.Text
+  extra_cost    Decimal   @default(0.00) @db.Decimal(12, 2)
+  reference_image String? @db.VarChar(255)
+  rental_start  DateTime? @db.Date
+  rental_end    DateTime? @db.Date
 
   order          Order           @relation(fields: [order_id], references: [order_id], onDelete: Cascade)
   product        Product         @relation(fields: [product_id], references: [product_id], onDelete: Restrict)

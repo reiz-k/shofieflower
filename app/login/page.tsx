@@ -1,12 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Flower2, ArrowRight, Loader2, Lock, Mail } from 'lucide-react';
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -31,8 +29,13 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(data.redirectUrl || '/');
-      router.refresh();
+      // Kembali ke halaman yang tadi dituju (mis. /cart) bila aman, selain itu ke halaman sesuai peran.
+      const wanted = new URLSearchParams(window.location.search).get('redirect');
+      const safeWanted = wanted && wanted.startsWith('/') && !wanted.startsWith('//') ? wanted : null;
+      const target = data.user?.role === 'CUSTOMER' ? safeWanted || '/' : data.redirectUrl || '/';
+
+      // Muat ulang penuh agar cookie login pasti terbaca dan cache navigasi lama tidak dipakai
+      window.location.assign(target);
     } catch {
       setError('Koneksi bermasalah. Silakan coba lagi.');
       setLoading(false);

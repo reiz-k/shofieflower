@@ -244,6 +244,12 @@ export default function CheckoutPage() {
         }).catch(() => undefined);
       }
 
+      // Pesanan dengan foto referensi harus dikonfirmasi admin dulu, belum bisa dibayar
+      if (orderData.needs_review) {
+        router.push('/orders');
+        return;
+      }
+
       // 2. Buat tagihan DOKU Checkout / QRIS Dinamis
       await fetch('/api/payment/doku/create', {
         method: 'POST',

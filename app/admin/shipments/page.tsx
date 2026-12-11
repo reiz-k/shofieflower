@@ -7,7 +7,7 @@ interface ShipOrder {
   order_id: number;
   invoice_number: string;
   shipping_address: string;
-  status: 'MENUNGGU_PEMBAYARAN' | 'DIPROSES' | 'DIKIRIM' | 'SELESAI' | 'DIBATALKAN';
+  status: 'MENUNGGU_KONFIRMASI' | 'MENUNGGU_PEMBAYARAN' | 'DIPROSES' | 'DIKIRIM' | 'SELESAI' | 'DIBATALKAN';
   user: { name: string; phone: string };
   items: Array<{ qty: number; product: { name: string } }>;
   payment: { status: string } | null;

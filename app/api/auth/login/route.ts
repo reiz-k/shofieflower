@@ -43,6 +43,8 @@ export async function POST(req: Request) {
 
     const response = NextResponse.json({
       message: 'Login berhasil',
+      redirectUrl:
+        user.role === 'ADMIN' ? '/admin' : user.role === 'OWNER' ? '/owner/dashboard' : '/',
       user: {
         user_id: user.user_id,
         name: user.name,

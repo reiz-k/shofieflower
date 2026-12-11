@@ -81,3 +81,12 @@ Jalankan `migrate deploy` dulu, karena seed memakai kolom `additional_price`.
 4. Upload Foto Referensi (opsional) di detail produk kustom: `POST /api/upload/reference` (wajib login, JPG/PNG/WEBP, maks 5 MB, cek magic-bytes, nama UUID). Kolom baru `reference_image` di `cart_items` & `order_items` (migrasi `20261130000000_add_reference_image`). Tampil di keranjang, pesanan customer, dan pesanan admin. File disajikan lewat `/api/files/...` dari `UPLOAD_DIR` (di Railway arahkan ke Volume, mis. `/data/uploads`). Upload foto produk admin ikut dipindah ke jalur ini.
 5. Minimal sewa: tanggal selesai >= tanggal mulai + 3 hari (lib/rental.ts). UI mengisi/menggeser otomatis; divalidasi lagi di API ketersediaan, keranjang, dan pembuatan pesanan. Tagihan tetap dihitung inklusif (H+3 = 4 hari tagihan).
 6. Tombol WhatsApp melayang kiri-bawah di beranda (components/WhatsAppFloat.tsx, nomor di konstanta `OWNER_WA_NUMBER`).
+
+## Konfirmasi admin untuk pesanan dengan foto referensi
+- Pesanan yang membawa foto referensi berstatus `MENUNGGU_KONFIRMASI`; customer belum bisa membayar. Aturannya ada di `lib/order-review.ts`.
+- Admin (halaman Pesanan) memilih SETUJUI (lanjut `MENUNGGU_PEMBAYARAN`) atau TOLAK/BATALKAN dengan alasan (`orders.admin_note`), yang tampil ke customer di halaman Pesanan Saya.
+- Pembatalan melepas jadwal sewa (rental_bookings) agar tanggalnya bisa dipesan lagi.
+- Migrasi baru: `20261130010000_add_order_review`.
+
+## Perbaikan login
+- Login kini kembali ke halaman tujuan (`?redirect=/cart`), admin ke `/admin`, owner ke `/owner/dashboard`, dan memuat ulang penuh agar cookie login terbaca.

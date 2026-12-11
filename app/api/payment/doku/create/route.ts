@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
     if (order.status === 'MENUNGGU_KONFIRMASI') {
       return NextResponse.json(
-        { error: 'Pesanan sedang menunggu konfirmasi ketersediaan bahan dari admin.' },
+        { error: 'Pesanan ini masih menunggu konfirmasi admin. Pembayaran dibuka setelah disetujui.' },
         { status: 400 }
       );
     }
@@ -47,11 +47,6 @@ export async function POST(req: Request) {
     const requestTarget = '/checkout/v1/payment';
     const requestId = crypto.randomUUID();
     const requestTimestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-    const sanitize = (str: string) =>
-      str
-        .replace(/&/g, 'dan')
-        .replace(/[^a-zA-Z0-9.\-/+,=_:'@%() ]/g, '')
-        .trim();
 
     const payload = {
       order: {
@@ -61,7 +56,7 @@ export async function POST(req: Request) {
         callback_url: `${appUrl}/orders/${order.order_id}/payment?status=success`,
         line_items: [
           ...order.items.map((item) => ({
-            name: sanitize(item.product.name).slice(0, 60),
+            name: item.product.name.slice(0, 60),
             price: Math.round(Number(item.price) + Number(item.extra_cost)),
             quantity: item.qty,
           })),
@@ -88,7 +83,7 @@ export async function POST(req: Request) {
       },
       customer: {
         id: `CUST-${order.user_id}`,
-        name: sanitize(order.user.name),
+        name: order.user.name,
         email: order.user.email,
         phone: order.user.phone,
       },
