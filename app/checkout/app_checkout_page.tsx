@@ -90,7 +90,7 @@ export default function CheckoutPage() {
     source: 'road' | 'estimate';
     durationMin: number | null;
     route: [number, number][];
-  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 10500, source: 'estimate', durationMin: null, route: [] });
+  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 2500, source: 'estimate', durationMin: null, route: [] });
   const [calculatingOngkir, setCalculatingOngkir] = useState(false);
 
   // Alamat tersimpan (profil pelanggan)
@@ -508,8 +508,9 @@ export default function CheckoutPage() {
                     <div className="text-right">
                       <span className="text-[11px] text-[#1E463A]/60 block">Tarif Kurir</span>
                       <span className="font-bold text-base text-[#D96B8A]">
-                        {formatRupiah(shippingInfo.shippingCost)}
+                        {shippingInfo.shippingCost === 0 ? 'GRATIS' : formatRupiah(shippingInfo.shippingCost)}
                       </span>
+                      <span className="text-[10px] text-[#1E463A]/50 block">Gratis s/d 3 km</span>
                     </div>
                   </div>
 

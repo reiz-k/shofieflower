@@ -1,86 +1,113 @@
-import { STORE_ORIGIN } from './store-location';
+/**
+ * Hitung jarak antar toko dan tujuan lewat jalan (rute kendaraan), bukan garis lurus.
+ * Memakai layanan rute OSRM (OpenStreetMap). Bila layanan tidak tersedia, jatuh ke perkiraan
+ * garis lurus x 1,25 supaya checkout tetap bisa berjalan.
+ */
 
-export const FREE_SHIPPING_RADIUS_KM = 3;
-export const BASE_SHIPPING_FEE = 5000;
-export const RATE_PER_KM = 3000;
+import { STORE_ORIGIN } from '@/lib/store-location';
 
-export interface ShippingCalculationResult {
-  distanceKm: number;
+export { STORE_ORIGIN };
+
+// Server publik gratis. Untuk lalu lintas besar, jalankan OSRM sendiri dan isi OSRM_BASE_URL.
+const OSRM_BASE_URL = (process.env.OSRM_BASE_URL || 'https://router.project-osrm.org').replace(/\/$/, '');
+const OSRM_TIMEOUT_MS = 6000;
+
+export type RoutePoint = [number, number];
+
+export interface ShippingResult {
+  origin: typeof STORE_ORIGIN;
+  rawDistanceKm: number;
   billedDistanceKm: number;
   shippingCost: number;
-  isFreeShipping: boolean;
-  freeReason: string | null;
+  /** "road" = jarak rute jalan dari OSRM, "estimate" = perkiraan garis lurus. */
+  source: 'road' | 'estimate';
+  durationMin: number | null;
+  /** Titik-titik jalur [lat, lng] untuk digambar di peta; kosong bila perkiraan. */
+  route: RoutePoint[];
 }
 
-function toRadians(deg: number): number {
-  return (deg * Math.PI) / 180;
-}
-
-export function calculateDistanceKm(
-  lat1: number,
-  lng1: number,
- lat2: number = STORE_ORIGIN.lat,
-  lng2: number = STORE_ORIGIN.lng
-): number {
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
-  const dLat = toRadians(lat2 - lat1);
-  const dLng = toRadians(lng2 - lng1);
-
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
   const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRadians(lat1)) *
-      Math.cos(toRadians(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const straightKm = R * c;
-  const roadFactor = 1.25;
-
-  return Math.round(straightKm * roadFactor * 10) / 10;
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function isUinSuskaLocation(addressText?: string): boolean {
-  if (!addressText) return false;
-  return /uin\s*suska|sultan\s*syarif\s*kasim|panam\s*kampus\s*uin/i.test(addressText);
+export const FREE_SHIPPING_KM = 3;
+export const SHIPPING_PER_KM = 2500;
+
+/** Tarif: gratis sampai 3 km (termasuk area kampus UIN Suska). Di atas 3 km, hanya selisihnya yang dikenai Rp2.500 per km (dibulatkan ke atas). */
+export function priceForDistance(distanceKm: number) {
+  const billedDistanceKm = Math.max(1, Math.ceil(distanceKm));
+  const extraKm = distanceKm <= FREE_SHIPPING_KM ? 0 : billedDistanceKm - FREE_SHIPPING_KM;
+  return { billedDistanceKm, shippingCost: extraKm * SHIPPING_PER_KM };
 }
 
-/**
- * Menghitung ongkos kirim:
- * - Jarak <= 3 km ATAU kawasan UIN Suska Riau => Rp 0 (Gratis)
- * - Jarak > 3 km => Dihitung penuh mulai dari jarak awal (0 km)
- */
-export async function computeShippingCost(
-  destLat: number,
-  destLng: number,
-  addressText?: string
-): Promise<ShippingCalculationResult> {
-  const distanceKm = calculateDistanceKm(destLat, destLng);
-  const uinArea = isUinSuskaLocation(addressText);
-  const withinFreeRadius = distanceKm <= FREE_SHIPPING_RADIUS_KM;
+// Cache singkat agar harga yang ditampilkan saat checkout sama dengan harga saat pesanan dibuat,
+// dan agar server OSRM publik tidak dibebani permintaan berulang.
+const CACHE_TTL_MS = 30 * 60 * 1000;
+const cache = new Map<string, { at: number; value: { km: number; min: number; route: RoutePoint[] } }>();
 
-  if (uinArea || withinFreeRadius) {
+async function fetchRoadRoute(destLat: number, destLng: number) {
+  const key = `${destLat.toFixed(4)},${destLng.toFixed(4)}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+
+  const url =
+    `${OSRM_BASE_URL}/route/v1/driving/` +
+    `${STORE_ORIGIN.lng},${STORE_ORIGIN.lat};${destLng},${destLat}` +
+    `?overview=simplified&geometries=geojson&alternatives=false&steps=false`;
+
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(OSRM_TIMEOUT_MS),
+    headers: { 'User-Agent': 'ShofieFlower/1.0 (tugas kuliah UIN Suska Riau)' },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+
+  const data = (await res.json()) as {
+    code?: string;
+    routes?: Array<{ distance?: number; duration?: number; geometry?: { coordinates?: [number, number][] } }>;
+  };
+  const r = data.routes?.[0];
+  if (data.code !== 'Ok' || !r || typeof r.distance !== 'number') throw new Error('OSRM tanpa rute');
+
+  const route: RoutePoint[] = (r.geometry?.coordinates ?? []).map(([lng, lat]) => [lat, lng]);
+  const value = { km: r.distance / 1000, min: Math.round((r.duration ?? 0) / 60), route };
+
+  if (cache.size > 500) cache.clear();
+  cache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+export async function computeShippingCost(destLat: number, destLng: number): Promise<ShippingResult> {
+  try {
+    const road = await fetchRoadRoute(destLat, destLng);
+    const { billedDistanceKm, shippingCost } = priceForDistance(road.km);
     return {
-      distanceKm,
-      billedDistanceKm: distanceKm,
-      shippingCost: 0,
-      isFreeShipping: true,
-      freeReason: uinArea
-        ? 'Gratis Ongkir Khusus Area UIN Suska Riau'
-        : `Gratis Ongkir Radius ≤ ${FREE_SHIPPING_RADIUS_KM} km`,
+      origin: STORE_ORIGIN,
+      rawDistanceKm: Number(road.km.toFixed(2)),
+      billedDistanceKm,
+      shippingCost,
+      source: 'road',
+      durationMin: road.min,
+      route: road.route,
+    };
+  } catch (error) {
+    console.warn('Rute jalan tidak tersedia, memakai perkiraan garis lurus:', error);
+    const km = haversineKm(STORE_ORIGIN.lat, STORE_ORIGIN.lng, destLat, destLng) * 1.25;
+    const { billedDistanceKm, shippingCost } = priceForDistance(km);
+    return {
+      origin: STORE_ORIGIN,
+      rawDistanceKm: Number(km.toFixed(2)),
+      billedDistanceKm,
+      shippingCost,
+      source: 'estimate',
+      durationMin: null,
+      route: [],
     };
   }
-
-  // Lebih dari 3 km: ongkir dihitung penuh mulai dari jarak awal (0 km)
-  const billedDistanceKm = Math.ceil(distanceKm);
-  const rawCost = BASE_SHIPPING_FEE + billedDistanceKm * RATE_PER_KM;
-  const shippingCost = Math.round(rawCost / 1000) * 1000;
-
-  return {
-    distanceKm,
-    billedDistanceKm,
-    shippingCost,
-    isFreeShipping: false,
-    freeReason: null,
-  };
 }
