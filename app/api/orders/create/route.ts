@@ -59,11 +59,7 @@ export async function POST(req: Request) {
     let shippingCost = 0;
     let distanceKm = 0;
     if (delivery_method === 'DELIVERY') {
-      const shippingCalc = await computeShippingCost(
-        Number(dest_lat),
-        Number(dest_lng),
-        String(delivery_address || '')
-      );
+      const shippingCalc = await computeShippingCost(Number(dest_lat), Number(dest_lng));
       shippingCost = shippingCalc.shippingCost;
       distanceKm = shippingCalc.billedDistanceKm;
     }
@@ -185,6 +181,7 @@ export async function POST(req: Request) {
       });
 
       for (const pItem of preparedItems) {
+        // Jika item sewa dengan qty > 1, pisahkan per unit agar masing-masing punya 1 RentalBooking (relasi 1-to-1)
         const loopCount = pItem.is_rental ? pItem.qty : 1;
         const itemQty = pItem.is_rental ? 1 : pItem.qty;
 

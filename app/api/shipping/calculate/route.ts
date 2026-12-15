@@ -4,18 +4,26 @@ import { computeShippingCost } from '@/lib/shipping';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const lat = Number(body.lat ?? body.dest_lat ?? body.latitude);
-    const lng = Number(body.lng ?? body.dest_lng ?? body.longitude);
-    const address = String(body.address ?? body.delivery_address ?? body.addressText ?? '');
+    const { lat, lng } = body;
 
-    if (Number.isNaN(lat) || Number.isNaN(lng)) {
-      return NextResponse.json({ error: 'Koordinat lokasi tidak valid.' }, { status: 400 });
+    if (
+      typeof lat !== 'number' ||
+      typeof lng !== 'number' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    ) {
+      return NextResponse.json(
+        { error: 'Koordinat lintang (lat) dan bujur (lng) tidak valid.' },
+        { status: 400 }
+      );
     }
 
-    const result = await computeShippingCost(lat, lng, address);
+    const result = await computeShippingCost(lat, lng);
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Shipping calculate error:', error);
+    console.error('Shipping calculation error:', error);
     return NextResponse.json({ error: 'Gagal menghitung ongkos kirim.' }, { status: 500 });
   }
 }
