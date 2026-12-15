@@ -73,13 +73,11 @@ export async function POST(req: Request) {
       },
       payment: {
         payment_due_date: 60,
-        payment_method_types: [
-          'QRIS',
-          'VIRTUAL_ACCOUNT_BCA',
-          'VIRTUAL_ACCOUNT_BRI',
-          'VIRTUAL_ACCOUNT_MANDIRI',
-          'VIRTUAL_ACCOUNT_BNI',
-        ],
+        // Kosong = DOKU menampilkan semua channel yang aktif di akun (di Sandbox: Virtual Account).
+        // Untuk membatasi, isi DOKU_PAYMENT_METHODS, mis. VIRTUAL_ACCOUNT_BCA,VIRTUAL_ACCOUNT_BRI
+        ...(process.env.DOKU_PAYMENT_METHODS
+          ? { payment_method_types: process.env.DOKU_PAYMENT_METHODS.split(',').map((m) => m.trim()).filter(Boolean) }
+          : {}),
       },
       customer: {
         id: `CUST-${order.user_id}`,

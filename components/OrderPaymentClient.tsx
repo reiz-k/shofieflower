@@ -53,6 +53,7 @@ export default function OrderPaymentClient({ order, dokuScriptUrl }: OrderPaymen
   const router = useRouter();
   const [simulating, setSimulating] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
+  const [dokuError, setDokuError] = useState('');
 
   const isPaid =
     order.status !== 'MENUNGGU_PEMBAYARAN' || order.payment?.status === 'BERHASIL';
@@ -66,6 +67,7 @@ export default function OrderPaymentClient({ order, dokuScriptUrl }: OrderPaymen
 
   const handleRegenerateDoku = async () => {
     setGeneratingLink(true);
+    setDokuError('');
     try {
       const res = await fetch('/api/payment/doku/create', {
         method: 'POST',
@@ -74,7 +76,12 @@ export default function OrderPaymentClient({ order, dokuScriptUrl }: OrderPaymen
       });
       if (res.ok) {
         router.refresh();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setDokuError(data?.error || 'Gagal membuat sesi DOKU. Cek DOKU_CLIENT_ID, DOKU_SECRET_KEY, dan DOKU_API_URL di pengaturan server.');
       }
+    } catch {
+      setDokuError('Tidak bisa terhubung ke server. Coba lagi.');
     } finally {
       setGeneratingLink(false);
     }
@@ -198,35 +205,49 @@ export default function OrderPaymentClient({ order, dokuScriptUrl }: OrderPaymen
             <div className="border border-[#1E463A]/15 rounded-2xl p-6 text-center space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D96B8A]/10 text-[#D96B8A] text-xs font-semibold">
                 <QrCode className="w-4 h-4" />
-                DOKU QRIS Dinamis & Virtual Account (Sandbox)
+                Pembayaran DOKU Virtual Account (Sandbox)
               </div>
 
               <p className="text-xs text-[#1E463A]/75 max-w-md mx-auto">
-                Klik tombol di bawah, lalu pilih QRIS di jendela pembayaran DOKU. Nominal sudah terkunci sebesar{' '}
+                Klik tombol di bawah, lalu pilih bank Virtual Account di jendela pembayaran DOKU. Setelah mendapat nomor VA, bayar lewat simulator DOKU Sandbox. Nominal sudah terkunci sebesar{' '}
                 <strong>{formatRupiah(order.total_amount)}</strong> (termasuk buket, hiasan
                 uang, jasa rangkai, dan ongkos kirim).
               </p>
 
+              {dokuError && (
+                <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 max-w-md mx-auto">{dokuError}</p>
+              )}
+
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 {isExternalDokuUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => openDokuPopup(order.payment!.payment_url!)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1E463A] text-white text-sm font-semibold hover:bg-[#16352c] transition-colors"
-                  >
-                    <QrCode className="w-4 h-4" />
-                    Bayar dengan QRIS (DOKU)
-                    <ExternalLink className="w-4 h-4" />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openDokuPopup(order.payment!.payment_url!)}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1E463A] text-white text-sm font-semibold hover:bg-[#16352c] transition-colors"
+                    >
+                      <QrCode className="w-4 h-4" />
+                      Bayar via DOKU (Virtual Account)
+                    </button>
+                    <a
+                      href={order.payment!.payment_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#1E463A]/20 text-xs font-semibold text-[#1E463A] hover:bg-[#FAF8F5]"
+                    >
+                      Buka halaman DOKU di tab baru
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  </>
                 ) : (
                   <button
                     type="button"
                     disabled={generatingLink}
                     onClick={handleRegenerateDoku}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#1E463A]/20 text-xs font-semibold text-[#1E463A] hover:bg-[#FAF8F5]"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1E463A] text-white text-sm font-semibold hover:bg-[#16352c] transition-colors"
                   >
-                    {generatingLink && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Muat Ulang Sesi DOKU Checkout
+                    {generatingLink && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Buat Tagihan DOKU
                   </button>
                 )}
 
