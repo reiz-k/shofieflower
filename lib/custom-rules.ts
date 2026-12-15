@@ -11,6 +11,8 @@ export interface PricedOption {
   extra_price: number;
   /** Path foto opsi, misalnya "/images/options/round-bucket-b.jpg". Bila kosong dipakai path otomatis dari label. */
   image?: string;
+  /** Deskripsi singkat opsi. Bila kosong dipakai deskripsi bawaan dari lib/option-info.ts. */
+  description?: string;
 }
 
 /** Folder foto opsi paket. Taruh file di public/images/options/<slug-label>.jpg. */
@@ -30,6 +32,8 @@ export interface CustomRules {
   board_upgrades?: PricedOption[];
   /** Pilihan paket/varian harga (pilih satu). extra_price = selisih dari harga dasar produk. */
   package_options?: PricedOption[];
+  /** Jenis bunga yang bisa dipilih (pilih satu). Deskripsinya dari lib/option-info.ts. */
+  flower_types?: string[];
   required_fields?: string[];
   fabric_colors?: string[];
   font_colors?: string[];
@@ -41,6 +45,7 @@ export interface CustomSelection {
   money?: { denomination: number; sheets: number } | null;
   board_upgrade?: string;
   package_option?: string;
+  flower_type?: string;
   fabric_color?: string;
   font_color?: string;
   extra_options?: string[];
@@ -78,10 +83,12 @@ function parseOptions(v: unknown): PricedOption[] | undefined {
       typeof (o as PricedOption).extra_price === 'number'
     ) {
       const image = (o as PricedOption).image;
+      const description = (o as PricedOption).description;
       out.push({
         label: (o as PricedOption).label,
         extra_price: Math.max(0, (o as PricedOption).extra_price),
         ...(typeof image === 'string' && image.startsWith('/') ? { image } : {}),
+        ...(typeof description === 'string' && description.trim() ? { description: description.trim().slice(0, 160) } : {}),
       });
     }
   }
@@ -101,6 +108,7 @@ export function parseRules(raw: unknown): CustomRules {
     allow_greeting_card: r.allow_greeting_card === true,
     board_upgrades: parseOptions(r.board_upgrades),
     package_options: parseOptions(r.package_options),
+    flower_types: isStringArray(r.flower_types) ? r.flower_types : undefined,
     required_fields: isStringArray(r.required_fields) ? r.required_fields : undefined,
     fabric_colors: isStringArray(r.fabric_colors) ? r.fabric_colors : undefined,
     font_colors: isStringArray(r.font_colors) ? r.font_colors : undefined,
@@ -121,6 +129,7 @@ export function hasAnyCustomOption(rules: CustomRules): boolean {
       rules.wrapping_colors?.length ||
       rules.board_upgrades?.length ||
       rules.package_options?.length ||
+      rules.flower_types?.length ||
       rules.required_fields?.length ||
       rules.fabric_colors?.length ||
       rules.font_colors?.length ||
@@ -134,6 +143,7 @@ export function defaultSelection(rules: CustomRules): CustomSelection {
     money: null,
     board_upgrade: rules.board_upgrades?.[0]?.label,
     package_option: rules.package_options?.[0]?.label,
+    flower_type: rules.flower_types?.[0],
     fabric_color: rules.fabric_colors?.[0],
     font_color: rules.font_colors?.[0],
     extra_options: [],
@@ -166,6 +176,14 @@ export function computeCustom(rules: CustomRules, sel: CustomSelection): CustomR
   if (sel.font_color && rules.font_colors?.length) {
     if (!rules.font_colors.includes(sel.font_color)) errors.push('Warna tulisan tidak valid.');
     else parts.push(`Warna tulisan: ${sel.font_color}`);
+  }
+
+  if (rules.flower_types?.length) {
+    if (!sel.flower_type || !rules.flower_types.includes(sel.flower_type)) {
+      errors.push('Pilih jenis bunga terlebih dahulu.');
+    } else {
+      parts.push(`Jenis bunga: ${sel.flower_type}`);
+    }
   }
 
   if (rules.package_options?.length) {

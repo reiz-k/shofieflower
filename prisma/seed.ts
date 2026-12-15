@@ -98,6 +98,7 @@ async function main() {
 
   const WRAP = ['Dusty Pink', 'Sage Green', 'Cream Gold', 'Hitam Elegan', 'Biru Navy', 'Putih'];
   const IMG = '/images/products/';
+  const FLOWERS = ['Mawar', 'Tulip', 'Bunga Matahari', 'Carnation', 'Lily', 'Edelweis'];
 
   // 1. Koleksi buket bunga & artificial
   const koleksi = packages(15000, [
@@ -181,6 +182,7 @@ async function main() {
         { label: '90 Tangkai', extra_price: 400000 },
         { label: '100 Tangkai', extra_price: 450000 },
       ],
+      flower_types: FLOWERS,
       wrapping_colors: WRAP,
       allow_greeting_card: true,
     },

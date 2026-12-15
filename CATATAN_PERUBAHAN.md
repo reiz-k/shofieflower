@@ -90,3 +90,9 @@ Jalankan `migrate deploy` dulu, karena seed memakai kolom `additional_price`.
 
 ## Perbaikan login
 - Login kini kembali ke halaman tujuan (`?redirect=/cart`), admin ke `/admin`, owner ke `/owner/dashboard`, dan memuat ulang penuh agar cookie login terbaca.
+
+## Deskripsi jenis & warna, serta jarak lewat jalan
+- Setiap opsi paket kini punya deskripsi singkat (lib/option-info.ts, berdasarkan foto). Admin bisa menimpa lewat properti `description` pada opsi di custom_rules.
+- Pilihan warna (wrapping, kain, tulisan) menampilkan keterangan warna yang dipilih.
+- Aturan baru `flower_types` (pilih jenis bunga: Mawar, Tulip, Bunga Matahari, Carnation, Lily, Edelweis), dipasang di Bouquet Skripsi Custom. Jalankan `npx prisma db seed` untuk menerapkannya.
+- Ongkir kini memakai jarak rute jalan dari OSRM (lib/shipping.ts), jalurnya digambar di peta checkout. Bila OSRM tidak bisa dijangkau, otomatis memakai perkiraan garis lurus x 1,25 dan diberi label "perkiraan". Variabel opsional `OSRM_BASE_URL` untuk server OSRM sendiri.

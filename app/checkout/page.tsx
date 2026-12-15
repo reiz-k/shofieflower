@@ -85,7 +85,10 @@ export default function CheckoutPage() {
     rawDistanceKm: number;
     billedDistanceKm: number;
     shippingCost: number;
-  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 10500 });
+    source: 'road' | 'estimate';
+    durationMin: number | null;
+    route: [number, number][];
+  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 10500, source: 'estimate', durationMin: null, route: [] });
   const [calculatingOngkir, setCalculatingOngkir] = useState(false);
 
   // Alamat tersimpan (profil pelanggan)
@@ -154,7 +157,7 @@ export default function CheckoutPage() {
     loadSaved();
   }, [applyAddress]);
 
-  // Hitung ongkir Haversine setiap kali koordinat tujuan berubah
+  // Hitung ongkir (jarak lewat jalan) setiap kali koordinat tujuan berubah
   const recalculateShipping = useCallback(async (lat: number, lng: number) => {
     setCalculatingOngkir(true);
     try {
@@ -169,6 +172,9 @@ export default function CheckoutPage() {
           rawDistanceKm: data.rawDistanceKm,
           billedDistanceKm: data.billedDistanceKm,
           shippingCost: data.shippingCost,
+          source: data.source === 'road' ? 'road' : 'estimate',
+          durationMin: typeof data.durationMin === 'number' ? data.durationMin : null,
+          route: Array.isArray(data.route) ? data.route : [],
         });
       }
     } finally {
@@ -467,10 +473,11 @@ export default function CheckoutPage() {
                         setDestLat(lat);
                         setDestLng(lng);
                       }}
+                      route={shippingInfo.route}
                     />
                   </div>
 
-                  {/* Hasil Perhitungan Jarak & Tarif Haversine */}
+                  {/* Hasil Perhitungan Jarak Rute Jalan & Tarif */}
                   <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#1E463A]/15 flex items-center justify-between">
                     <div className="flex items-start gap-3">
                       <MapPin className="w-5 h-5 text-[#D96B8A] shrink-0 mt-0.5" />
@@ -483,11 +490,14 @@ export default function CheckoutPage() {
                             'Menghitung jarak...'
                           ) : (
                             <>
-                              Estimasi jarak tempuh:{' '}
+                              {shippingInfo.source === 'road' ? 'Jarak lewat jalan:' : 'Perkiraan jarak (rute jalan belum tersedia):'}{' '}
                               <strong>
                                 {shippingInfo.rawDistanceKm} km (dibulatkan{' '}
                                 {shippingInfo.billedDistanceKm} km)
                               </strong>
+                              {shippingInfo.durationMin !== null && shippingInfo.durationMin > 0 && (
+                                <> · sekitar {shippingInfo.durationMin} menit</>
+                              )}
                             </>
                           )}
                         </p>

@@ -2,6 +2,7 @@
 
 import { Banknote } from 'lucide-react';
 import FallbackImage from '@/components/FallbackImage';
+import { colorInfo, FLOWER_TYPES, optionInfo } from '@/lib/option-info';
 import {
   MAX_MONEY_SHEETS,
   optionImageSrc,
@@ -17,12 +18,16 @@ function Chips({
   options,
   value,
   onPick,
+  describe,
 }: {
   options: Array<string | { value: string; label: string }>;
   value?: string;
   onPick: (v: string) => void;
+  describe?: (v: string) => string | undefined;
 }) {
+  const note = value && describe ? describe(value) : undefined;
   return (
+    <>
     <div className="flex flex-wrap gap-2">
       {options.map((o) => {
         const opt = typeof o === 'string' ? o : o.value;
@@ -44,6 +49,8 @@ function Chips({
         );
       })}
     </div>
+    {note && <p className="text-xs text-[#1E463A]/75 mt-2">{note}</p>}
+    </>
   );
 }
 
@@ -84,6 +91,39 @@ export default function CustomizationPanel({
         </span>
       </div>
 
+      {rules.flower_types && rules.flower_types.length > 0 && (
+        <div>
+          <span className={labelCls}>Pilih jenis bunga</span>
+          <div role="radiogroup" aria-label="Jenis bunga" className="grid gap-2 sm:grid-cols-2">
+            {rules.flower_types.map((label) => {
+              const active = selection.flower_type === label;
+              const info = FLOWER_TYPES.find((f) => f.label === label)?.description;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => set({ flower_type: label })}
+                  className={`rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96B8A] ${
+                    active
+                      ? 'bg-[#1E463A] text-white border-[#1E463A]'
+                      : 'bg-[#FAF8F5] text-[#1E463A] border-[#E6E2DC] hover:border-[#1E463A]/40'
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">{label}</span>
+                  {info && (
+                    <span className={`block text-[11px] leading-snug mt-0.5 ${active ? 'text-white/80' : 'text-[#1E463A]/65'}`}>
+                      {info}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {rules.package_options && rules.package_options.length > 0 && (
         <div>
           <span className={labelCls}>Pilih paket</span>
@@ -117,6 +157,11 @@ export default function CustomizationPanel({
                   />
                   <span className="min-w-0">
                     <span className="block text-xs font-medium leading-snug">{o.label}</span>
+                    {optionInfo(o) && (
+                      <span className={`block text-[11px] leading-snug mt-0.5 ${active ? 'text-white/80' : 'text-[#1E463A]/65'}`}>
+                        {optionInfo(o)}
+                      </span>
+                    )}
                     <span className={`block text-xs font-semibold ${active ? 'text-[#F7B2C4]' : 'text-[#B04161]'}`}>
                       {rupiah(basePrice + o.extra_price)}
                     </span>
@@ -153,6 +198,7 @@ export default function CustomizationPanel({
             options={rules.wrapping_colors}
             value={selection.wrapping_color}
             onPick={(v) => set({ wrapping_color: v })}
+            describe={colorInfo}
           />
         </div>
       )}
@@ -164,6 +210,7 @@ export default function CustomizationPanel({
             options={rules.fabric_colors}
             value={selection.fabric_color}
             onPick={(v) => set({ fabric_color: v })}
+            describe={colorInfo}
           />
         </div>
       )}
@@ -175,6 +222,7 @@ export default function CustomizationPanel({
             options={rules.font_colors}
             value={selection.font_color}
             onPick={(v) => set({ font_color: v })}
+            describe={colorInfo}
           />
         </div>
       )}

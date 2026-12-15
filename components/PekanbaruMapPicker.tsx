@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { STORE_ORIGIN } from '@/lib/store-location';
 
 // Perbaikan ikon default Leaflet di Next.js
 const storeIcon = new L.Icon({
@@ -24,7 +25,7 @@ const destIcon = new L.Icon({
   shadowSize: [41, 41],
 });
 
-const STORE_COORDS: [number, number] = [0.4665, 101.3562];
+const STORE_COORDS: [number, number] = [STORE_ORIGIN.lat, STORE_ORIGIN.lng];
 
 function MapClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
   useMapEvents({
@@ -47,10 +48,13 @@ export default function PekanbaruMapPicker({
   destLat,
   destLng,
   onLocationChange,
+  route,
 }: {
   destLat: number;
   destLng: number;
   onLocationChange: (lat: number, lng: number) => void;
+  /** Jalur jalan dari toko ke tujuan [lat, lng]. Bila kosong, digambar garis putus-putus perkiraan. */
+  route?: [number, number][];
 }) {
   return (
     <div className="w-full h-72 rounded-2xl overflow-hidden border border-[#1E463A]/20 z-0 relative">
@@ -73,7 +77,7 @@ export default function PekanbaruMapPicker({
           <Popup>
             <strong>Toko ShofieFlower</strong>
             <br />
-            Area UIN Suska Riau, Panam
+            Samping Portal UIN Suska Riau
           </Popup>
         </Marker>
 
@@ -86,11 +90,15 @@ export default function PekanbaruMapPicker({
           </Popup>
         </Marker>
 
-        {/* Garis Rute Estimasi */}
-        <Polyline
-          positions={[STORE_COORDS, [destLat, destLng]]}
-          pathOptions={{ color: '#D96B8A', weight: 3, dashArray: '6, 8' }}
-        />
+        {/* Jalur jalan sebenarnya (OSRM); bila belum tersedia, garis lurus putus-putus sebagai perkiraan */}
+        {route && route.length > 1 ? (
+          <Polyline positions={[STORE_COORDS, ...route, [destLat, destLng]]} pathOptions={{ color: '#1E463A', weight: 5, opacity: 0.85 }} />
+        ) : (
+          <Polyline
+            positions={[STORE_COORDS, [destLat, destLng]]}
+            pathOptions={{ color: '#D96B8A', weight: 3, dashArray: '6, 8' }}
+          />
+        )}
       </MapContainer>
     </div>
   );
