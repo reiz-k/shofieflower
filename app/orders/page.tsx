@@ -190,7 +190,7 @@ export default async function CustomerOrdersPage() {
 
                   {order.status === 'MENUNGGU_KONFIRMASI' && (
                     <div className="px-6 py-3 bg-pink-50 border-b border-[#D96B8A]/20 text-xs text-[#1E463A]">
-                      Pesanan dengan foto referensi dicek admin dulu untuk memastikan bahan dan modelnya tersedia. Tombol bayar muncul setelah disetujui.
+                      Pesanan custom, sewa, pre-order, atau dengan foto referensi dicek admin dulu untuk memastikan bahan, model, dan jadwalnya tersedia. Tombol bayar muncul setelah disetujui.
                     </div>
                   )}
                   {order.admin_note && (

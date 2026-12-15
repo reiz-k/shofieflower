@@ -312,7 +312,7 @@ export default function AdminOrdersPage() {
             <form onSubmit={handleUpdateOrder} className="space-y-4 pt-2 border-t border-[#1E463A]/10">
               {selectedOrder.status === 'MENUNGGU_KONFIRMASI' && (
                 <div className="p-3.5 rounded-xl bg-pink-50 border border-[#D96B8A]/30 text-[#1E463A] text-xs">
-                  Pesanan ini membawa foto referensi. Periksa apakah bahan dan modelnya tersedia, lalu pilih <strong>SETUJUI</strong> atau <strong>TOLAK</strong>.
+                  Pesanan ini perlu dicek (custom, sewa, pre-order, atau foto referensi). Periksa apakah bahan, model, dan jadwalnya tersedia, lalu pilih <strong>SETUJUI</strong> atau <strong>TOLAK</strong>.
                 </div>
               )}
 

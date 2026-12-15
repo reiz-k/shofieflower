@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { STORE_ORIGIN } from '@/lib/store-location';
 import {
   MapPin,
   Truck,
@@ -28,6 +29,7 @@ const PekanbaruMapPicker = dynamic(() => import('@/components/PekanbaruMapPicker
 });
 
 const PEKANBARU_PRESETS = [
+  { name: 'Titik Utama (Samping Portal UIN Suska Riau)', lat: 0.46804, lng: 101.36071 },
   { name: 'Rektorat / PKM UIN Suska Riau (Panam)', lat: 0.4665, lng: 101.3562 },
   { name: 'Kampus UNRI Bina Widya (Panam)', lat: 0.4782, lng: 101.3788 },
   { name: 'Kampus UIR (Marpoyan Damai)', lat: 0.4486, lng: 101.4522 },
@@ -79,8 +81,8 @@ export default function CheckoutPage() {
   );
 
   // Koordinat Tujuan & Ongkir
-  const [destLat, setDestLat] = useState<number>(0.4782); // Default UNRI Panam
-  const [destLng, setDestLng] = useState<number>(101.3788);
+  const [destLat, setDestLat] = useState<number>(0.46804); // Default pin tujuan
+  const [destLng, setDestLng] = useState<number>(101.36071);
   const [shippingInfo, setShippingInfo] = useState<{
     rawDistanceKm: number;
     billedDistanceKm: number;
@@ -88,7 +90,7 @@ export default function CheckoutPage() {
     source: 'road' | 'estimate';
     durationMin: number | null;
     route: [number, number][];
-  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 10500, source: 'estimate', durationMin: null, route: [] });
+  }>({ rawDistanceKm: 3.4, billedDistanceKm: 4, shippingCost: 2500, source: 'estimate', durationMin: null, route: [] });
   const [calculatingOngkir, setCalculatingOngkir] = useState(false);
 
   // Alamat tersimpan (profil pelanggan)
@@ -250,7 +252,7 @@ export default function CheckoutPage() {
         }).catch(() => undefined);
       }
 
-      // Pesanan dengan foto referensi harus dikonfirmasi admin dulu, belum bisa dibayar
+      // Pesanan custom/sewa/pre-order/foto referensi harus dikonfirmasi admin dulu, belum bisa dibayar
       if (orderData.needs_review) {
         router.push('/orders');
         return;
@@ -483,7 +485,7 @@ export default function CheckoutPage() {
                       <MapPin className="w-5 h-5 text-[#D96B8A] shrink-0 mt-0.5" />
                       <div>
                         <p className="text-xs font-semibold text-[#1E463A]">
-                          Titik Asal: UIN Suska Riau Panam (0.4665, 101.3562)
+                          Titik Asal: Toko ShofieFlower ({STORE_ORIGIN.lat}, {STORE_ORIGIN.lng})
                         </p>
                         <p className="text-xs text-[#1E463A]/75 mt-0.5">
                           {calculatingOngkir ? (
@@ -506,8 +508,9 @@ export default function CheckoutPage() {
                     <div className="text-right">
                       <span className="text-[11px] text-[#1E463A]/60 block">Tarif Kurir</span>
                       <span className="font-bold text-base text-[#D96B8A]">
-                        {formatRupiah(shippingInfo.shippingCost)}
+                        {shippingInfo.shippingCost === 0 ? 'GRATIS' : formatRupiah(shippingInfo.shippingCost)}
                       </span>
+                      <span className="text-[10px] text-[#1E463A]/50 block">Gratis s/d 3 km</span>
                     </div>
                   </div>
 

@@ -77,6 +77,8 @@ export async function POST(req: Request) {
         custom_note: string | null;
         reference_image: string | null;
         is_rental: boolean;
+        is_custom: boolean;
+        is_preorder: boolean;
         rental_start: Date | null;
         rental_end: Date | null;
       }> = [];
@@ -151,6 +153,8 @@ export async function POST(req: Request) {
           custom_note: item.custom_note,
           reference_image: item.reference_image,
           is_rental: isRental,
+          is_custom: Boolean(item.product.is_customizable) || customExtra > 0,
+          is_preorder: item.product.product_type === 'PRE_ORDER',
           rental_start: item.rental_start,
           rental_end: item.rental_end,
         });
