@@ -4,6 +4,17 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { generateDokuDigest, generateDokuSignature } from '@/lib/doku';
 
+// DOKU menolak karakter khusus (mis. &) pada nama item, jadi dibersihkan dulu.
+function cleanDokuText(text: string) {
+  return text.replace(/[^a-zA-Z0-9 .,\-\/()]/g, ' ').replace(/\s+/g, ' ').trim() || 'Item';
+}
+
+function dokuErrorMessage(data: any) {
+  const m = data?.error?.message;
+  const detail = Array.isArray(m) ? m.join('; ') : typeof m === 'string' ? m : '';
+  return detail ? `DOKU menolak tagihan: ${detail}` : 'Gagal terhubung ke DOKU Payment Gateway.';
+}
+
 export async function POST(req: Request) {
   try {
     const session = await getSession();
@@ -56,7 +67,7 @@ export async function POST(req: Request) {
         callback_url: `${appUrl}/orders/${order.order_id}/payment?status=success`,
         line_items: [
           ...order.items.map((item) => ({
-            name: item.product.name.slice(0, 60),
+            name: cleanDokuText(item.product.name).slice(0, 60),
             price: Math.round(Number(item.price) + Number(item.extra_cost)),
             quantity: item.qty,
           })),
@@ -118,7 +129,7 @@ export async function POST(req: Request) {
       if (!dokuResponse.ok) {
         console.error('DOKU Sandbox API Error:', dokuData);
         return NextResponse.json(
-          { error: dokuData?.error?.message || 'Gagal terhubung ke DOKU Payment Gateway.' },
+          { error: dokuErrorMessage(dokuData) },
           { status: 502 }
         );
       }
